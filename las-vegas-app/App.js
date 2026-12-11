@@ -55,7 +55,7 @@ function Screen(){
  {loading?<View style={s.center}><ActivityIndicator color={gold} size="large"/></View>:error||!data?<View style={s.center}><Text style={s.body}>{t.error}</Text><Btn label={t.retry} onPress={load}/></View>:<ScrollView style={s.main} contentContainerStyle={{paddingBottom:28}} keyboardShouldPersistTaps="handled">
  {(page==='menu'||page==='fav')&&<>
  {page==='menu'&&<><View style={s.hero}>{data.restaurant.cover_url&&<Image source={{uri:data.restaurant.cover_url}} style={s.cover}/>}<View style={s.overlay}/><View style={s.heroContent}>{data.restaurant.logo_url&&<Image source={{uri:data.restaurant.logo_url}} style={s.logo}/>}<Text style={s.heroTitle}>{data.restaurant.name}</Text><Text style={s.body}>{data.restaurant.description||''}</Text></View></View>
- <View style={s.row}><Btn label={t.refresh} onPress={load}/>{data.loyalty&&<Btn label={t.club} onPress={()=>external(SITE+'loyalty/join/'+SLUG)}/ >}{track&&<Btn label={t.track} onPress={()=>switchPage('track')}/>}</View></>}
+ <View style={s.row}><Btn label={t.refresh} onPress={load}/>{data.loyalty&&<Btn label={t.club} onPress={()=>external(SITE+'loyalty/join/'+SLUG)}/>}{track&&<Btn label={t.track} onPress={()=>switchPage('track')}/>}</View></>}
  <TextInput value={query} onChangeText={setQuery} placeholder={t.search} placeholderTextColor={muted} style={[s.input,align]}/>
  {page==='menu'&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>{[{id:'all'},...data.categories].map(x=><Btn key={x.id} label={x.id==='all'?t.all:food(x,'name',lang)} active={cat===x.id} onPress={()=>setCat(x.id)}/>)}</ScrollView>}
  <Text style={[s.heading,align]}>{page==='fav'?t.fav:t.menu}</Text>
