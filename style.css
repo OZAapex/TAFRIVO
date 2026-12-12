@@ -121,3 +121,15 @@ html[dir=ltr] .site-language-switch{direction:ltr}
 .order-option:has(input:checked){border-color:#b48a38;background:#fff7e5;box-shadow:0 0 0 2px #d6af6733}
 .order-option input{accent-color:var(--green);flex:none}
 @media(max-width:540px){.choice-modal{padding:24px 16px}.order-type-options{grid-template-columns:1fr}.bread-choice-button{padding:16px 7px}.order-method{padding:13px}}
+
+/* Optional salad/topping configurator for wraps, baguettes and selected dishes */
+.salad-choice-modal{max-width:510px;max-height:min(85vh,760px);overflow-y:auto;text-align:center}
+.salad-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0 14px}
+.salad-choice{background:#f8fbf8;color:#173d30;border:1px solid #c2d7c6;padding:15px 12px;border-radius:13px;display:flex;gap:9px;align-items:center;text-align:start;cursor:pointer;font:700 14px Cairo,system-ui,sans-serif}
+.salad-choice span{color:#b99142;font:900 22px system-ui;line-height:1}
+.salad-choice.selected{background:#e1efe5;border:2px solid #16704a;color:#0f5033}
+.salad-choice.selected span{color:#126a42}
+.salad-choice-modal .btn.block{margin-top:9px}
+.salad-owner-check{display:flex;align-items:center;gap:10px;margin:15px 0;font-weight:700}
+.salad-owner-check input{width:20px;height:20px;accent-color:#155e40}
+@media(max-width:480px){.salad-choice{padding:12px 9px;font-size:12px}.salad-choices{gap:8px}.salad-choice-modal{max-height:86vh}}
