@@ -623,16 +623,38 @@ function renderAdminLeads(){
       const item=state.menu?.items.find(x=>x.id===id);
       if(!item||!item.is_available)return;
       if(item.bread_choices_enabled){state.breadChoiceItem=id;renderMenu();return;}
-      state.cart[id]=(state.cart[id]||0)+1;renderMenu();return;
+      if(item.salad_choices_enabled&&(state.menu?.salads||[]).length){
+        state.saladDialogItem=id;state.saladDialogBread='';state.saladPicked=[];renderMenu();return;
+      }
+      addConfiguredItem(id);return;
     }
     if(act==='choose-bread'){
       const choice=el.dataset.option;
       const item=state.menu?.items.find(x=>x.id===id);
       if(!item||!item.is_available||!item.bread_choices_enabled||!['wrap','baguette'].includes(choice))return;
-      const key=id+'|'+choice;
-      state.cart[key]=(state.cart[key]||0)+1;
-      state.breadChoiceItem=null;renderMenu();return;
+      state.breadChoiceItem=null;
+      if(item.salad_choices_enabled&&(state.menu?.salads||[]).length){
+        state.saladDialogItem=id;state.saladDialogBread=choice;state.saladPicked=[];renderMenu();return;
+      }
+      addConfiguredItem(id,choice);return;
     }
+    if(act==='toggle-salad'){
+      const available=(state.menu?.salads||[]).find(x=>x.id===id&&x.is_available);
+      if(!state.saladDialogItem||!available)return;
+      if(state.saladPicked.includes(id))state.saladPicked=state.saladPicked.filter(x=>x!==id);
+      else{
+        if(state.saladPicked.length>=8){alert(textLang('الحد الأقصى 8 اختيارات','מקסימום 8 תוספות','Maximum 8 toppings'));return;}
+        state.saladPicked=[...state.saladPicked,id];
+      }
+      renderMenu();return;
+    }
+    if(act==='confirm-salads'||act==='no-salads'){
+      const item=state.menu?.items.find(x=>x.id===state.saladDialogItem);
+      if(!item||!item.salad_choices_enabled||!item.is_available)return;
+      const ids=act==='no-salads'?[]:state.saladPicked.filter(sid=>(state.menu?.salads||[]).some(x=>x.id===sid));
+      addConfiguredItem(item.id,state.saladDialogBread,ids);return;
+    }
+    if(act==='cancel-salads'){state.saladDialogItem=null;state.saladDialogBread='';state.saladPicked=[];renderMenu();return;}
     if(act==='cancel-bread'){state.breadChoiceItem=null;renderMenu();return;}
     if(act==='cartplus'||act==='cartminus'){
       const key=el.dataset.key||id;
