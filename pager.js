@@ -87,7 +87,7 @@
   function prepareCheckout({restaurant,entries,kind,table,note,lang,readyWhatsApp='',readyConsent=false}){
     if(!restaurant?.id||!['table','takeaway'].includes(kind)||!Array.isArray(entries)||!entries.length||entries.length>12)
       throw Error(t('تعذّر تحضير رابط المتابعة','לא ניתן להכין קישור מעקב','Cannot prepare tracking link'));
-    const lines=entries.map(x=>({id:x.item.id,qty:x.q,option:x.option||''}));
+    const lines=entries.map(x=>({id:x.item.id,qty:x.q,option:x.option||'',salads:x.saladIds||[]}));
     const payload={restaurant_id:restaurant.id,client_ref:crypto.randomUUID(),issued_at:Date.now(),kind,table:kind==='table'?table:'',note,lang:lang||'ar',lines};
     if(readyConsent){payload.ready_whatsapp_consent=true;payload.ready_whatsapp=readyWhatsApp;}
     const fingerprint=JSON.stringify({id:restaurant.id,lines,kind,table,note,lang,readyWhatsApp,readyConsent});
@@ -164,7 +164,7 @@
         '<h3>'+esc(customerStatus(state))+'</h3>'+
         '<div class="pager-progress">'+steps.map((s,i)=>'<span class="'+(count>=i?'done':'')+'"></span>').join('')+'</div>'+
         '<p class="pager-detail">'+(state==='waiting'?t('ما وصلنا تأكيد قبول من المطعم. لازم تبعث رسالة واتساب ويقبلها صاحب المطعم خلال 10 دقائق.','יש לשלוח WhatsApp ולהמתין לאישור תוך 10 דקות.','Send the WhatsApp message and wait for staff confirmation within 10 minutes.'):ready?t('تفضل على الكاونتر لاستلام طلبك.','אפשר להגיע לדלפק לאיסוף.','Please collect your order at the counter.'):state==='preparing'?t('المطعم عم يجهز وجبتك.','המנה שלכם בהכנה.','Your food is being prepared.'):state==='accepted'?t('المطعم تأكد من الطلب وقبله.','המסעדה אישרה את ההזמנה.','The restaurant confirmed your order.'):state==='cancelled'?t('تواصل مع المطعم لأي استفسار.','נא ליצור קשר עם המסעדה.','Please contact the restaurant.'):t('شكرًا لاختياركم المطعم.','תודה שבחרתם בנו.','Thank you.'))+'</p>'+
-        (items.length?'<div class="pager-items">'+items.map(x=>'<div><span>'+esc(x.qty)+' × '+esc(x.name)+(x.bread?' ('+esc(x.bread==='wrap'?'لفة':'بجيت')+')':'')+'</span><span>'+price(Number(x.price)*Number(x.qty))+'</span></div>').join('')+'<strong>'+t('المجموع','סה״כ','Total')+': '+price(data.total)+'</strong></div>':'')+
+        (items.length?'<div class="pager-items">'+items.map(x=>'<div><span>'+esc(x.qty)+' × '+esc(x.name)+(x.bread?' ('+esc(x.bread==='wrap'?'لفة':'بجيت')+')':'')+'<small class="pager-item-salads">🥗 '+esc((x.salads||[]).join('، ')||t('بدون سلاطات','ללא סלטים','No salads'))+'</small></span><span>'+price(Number(x.price)*Number(x.qty))+'</span></div>').join('')+'<strong>'+t('المجموع','סה״כ','Total')+': '+price(data.total)+'</strong></div>':'')+
         '<button data-pager-action="notify" class="btn outline pager-notify">'+t('🔔 فعّل التنبيه أثناء فتح الصفحة','הפעל התראות בזמן שהדף פתוח','Enable alert while page is open')+'</button>'+
         '<small>'+t('الصفحة بتتحدث تلقائيًا. التنبيه بالخلفية مش مفعّل في التجربة.','הדף מתעדכן אוטומטית. התראות רקע אינן פעילות בניסוי.','Status refreshes automatically. Background push is not active in this pilot.')+'</small></section>'
       );
@@ -201,7 +201,7 @@
         '<section class="pager-card"><div class="pager-pill">'+t('تأكيد طلب واتساب','אישור הזמנת WhatsApp','Confirm WhatsApp order')+'</div>'+
         '<h2>'+esc(order.restaurant_name)+'</h2><p><b>#'+esc(short(order.ref))+'</b> · '+type+'</p>'+
         '<div class="pager-items">'+(order.lines||[]).map(item=>'<div><span>'+esc(item.qty)+' × '+esc(item.name)+
-        (item.bread?' ('+esc(item.bread==='wrap'?'لفة':'بجيت')+')':'')+(item.available===false?' ⛔':'')+
+        (item.bread?' ('+esc(item.bread==='wrap'?'لفة':'بجيت')+')':'')+((item.salads||[]).length?'<small class="pager-item-salads">🥗 '+esc(item.salads.join('، '))+'</small>':'')+(item.available===false?' ⛔':'')+
         '</span><span>'+price(Number(item.price)*Number(item.qty))+'</span></div>').join('')+
         '<strong>'+t('المجموع','סה"כ','Total')+': '+price(order.total)+'</strong></div>'+
         (order.note?'<p>'+t('ملاحظات: ','הערות: ','Notes: ')+esc(order.note)+'</p>':'')+
@@ -304,7 +304,7 @@
     try{
       const [s,o]=await Promise.all([
         sb.from('pager_settings').select('enabled').eq('restaurant_id',restaurant.id).maybeSingle(),
-        sb.from('pager_orders').select('id,client_ref,status,order_type,table_no,note,language,ready_whatsapp_consent,ready_whatsapp,subtotal_ils,created_at,updated_at,pager_order_items(name,bread_option,quantity,unit_price_ils)')
+        sb.from('pager_orders').select('id,client_ref,status,order_type,table_no,note,language,ready_whatsapp_consent,ready_whatsapp,subtotal_ils,created_at,updated_at,pager_order_items(name,bread_option,quantity,unit_price_ils,salad_names)')
         .eq('restaurant_id',restaurant.id).order('created_at',{ascending:false}).limit(75)
       ]);
       const enabled=!!val(s)?.enabled,orders=val(o)||[];
@@ -317,7 +317,7 @@
           (x.status==='ready'?'<button class="btn outline small" data-pager-action="ready-message" data-id="'+esc(x.id)+'">'+(x.ready_whatsapp_consent?t('📲 افتح رسالة الزبون','📲 שלחו WhatsApp','📲 Open WhatsApp'):t('📋 نسخ رسالة الجهوزية','📋 העתקת הודעה','📋 Copy ready message'))+'</button>':'');
       };
       const card=x=>'<article class="pager-order"><div class="pager-order-title"><strong>#'+esc(short(x.client_ref))+'</strong><span class="pager-status '+esc(x.status)+'">'+esc(statusLabels[x.status]||x.status)+'</span></div><p class="small muted">'+esc(dateFmt(x.created_at))+' · '+(x.order_type==='table'?t('طاولة ','שולחן ','Table ')+esc(x.table_no):t('تيك أواي','איסוף עצמי','Takeaway'))+'</p>'+
-        '<p>'+((x.pager_order_items||[]).map(i=>esc(i.quantity)+'× '+esc(i.name)+(i.bread_option?' ('+esc(i.bread_option==='wrap'?'لفة':'بجيت')+')':'')).join(' · '))+'</p><div class="pager-order-title"><b>'+price(x.subtotal_ils)+'</b><div class="actions">'+buttons(x)+'</div></div></article>';
+        '<p>'+((x.pager_order_items||[]).map(i=>esc(i.quantity)+'× '+esc(i.name)+(i.bread_option?' ('+esc(i.bread_option==='wrap'?'لفة':'بجيت')+')':'')+((i.salad_names||[]).length?' 🥗 '+esc(i.salad_names.join('، ')):'')).join(' · '))+'</p><div class="pager-order-title"><b>'+price(x.subtotal_ils)+'</b><div class="actions">'+buttons(x)+'</div></div></article>';
       const pending=pendingImport(restaurant.id),shortWaiting=pendingShort();
       panel.innerHTML='<section class="panel"><h2>📟 TAFRIVO Smart Pager</h2><p class="muted">'+t('تأكيد الطلبات يتم فقط بعد وصول رسالة واتساب. الضغط من الزبون وحده ما بضيف أي طلب للوحة.','הזמנה נכנסת למערכת רק אחרי אישור מתוך WhatsApp.','Orders enter this dashboard only after verified WhatsApp acceptance.')+'</p>'+
         (ownerIsAdmin?'<div class="pager-admin-restaurant-setting"><label class="pager-switch"><input type="checkbox" id="pager-enabled" '+(enabled?'checked':'')+'> '+t('تفعيل Smart Pager لهذا المطعم','הפעלת Smart Pager למסעדה','Enable Smart Pager for this restaurant')+'</label><button class="btn gold" data-pager-action="save-settings">'+t('حفظ الإعداد','שמירת הגדרה','Save setting')+'</button><p class="hint">'+t('هذا التحكم متاح لمدير TAFRIVO فقط.','זמין למנהל TAFRIVO בלבד.','Only the TAFRIVO administrator can change this setting.')+'</p></div>':'<div class="banner '+(enabled?'':'warn')+'">'+(enabled?t('📟 Smart Pager مفعّل لهذا المطعم بواسطة إدارة TAFRIVO.','Smart Pager פעיל באישור הנהלת TAFRIVO.','Smart Pager is enabled by TAFRIVO administration.'):t('🔒 Smart Pager غير مفعّل لهذا المطعم. التفعيل فقط من إدارة TAFRIVO.','🔒 Smart Pager כבוי. רק הנהלת TAFRIVO יכולה להפעילו.','🔒 Smart Pager is disabled. Only TAFRIVO administration can enable it.'))+'</div>')+
