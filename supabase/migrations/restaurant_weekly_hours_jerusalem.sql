@@ -25,7 +25,8 @@ AS $$
    )
  );
 $$;
-REVOKE ALL ON FUNCTION public.tafrivo_hours_valid(jsonb) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.tafrivo_hours_valid(jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.tafrivo_hours_valid(jsonb) TO authenticated;
 
 ALTER TABLE public.restaurants
  ADD CONSTRAINT restaurants_opening_hours_valid
