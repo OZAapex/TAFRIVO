@@ -18,9 +18,12 @@ jobs:
           node-version: '22'
       - name: Syntax checks
         run: |
+          node --check hours.js
           node --check app.js
           node --check contact.js
           node --check join.js
           node --check pitch.js
       - name: Static and UI smoke checks
-        run: node tests/smoke.mjs
+        run: |
+          node tests/smoke.mjs
+          node tests/restaurant-hours.mjs
