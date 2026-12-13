@@ -374,6 +374,34 @@ function renderAdminLeads(){
     state.saladDialogItem=null;state.saladDialogBread='';state.saladPicked=[];state.breadChoiceItem=null;
     renderMenu();
   }
+  function cartVariantKey(itemId,bread='',saladIds=[]){
+    const selected=[...new Set(saladIds)].sort();
+    return selected.length?itemId+'|'+bread+'|'+selected.join(','):bread?itemId+'|'+bread:itemId;
+  }
+  function cartEditDialog(){
+    if(!state.cartEditKey)return '';
+    const current=cartLines().find(x=>x.key===state.cartEditKey);
+    if(!current)return '';
+    const it=current.item,available=state.menu?.salads||[],selected=new Set(state.cartEditSalads);
+    const bread=it.bread_choices_enabled?'<div class="cart-edit-group"><h3>'+textLang('نوع الخبز','סוג לחם','Bread choice')+'</h3><div class="cart-edit-options">'+
+      [['wrap',textLang('🌯 لفة','🌯 לאפה','🌯 Wrap')],['baguette',textLang('🥖 بجيت','🥖 בגט','🥖 Baguette')]].map(([value,label])=>
+        '<button type="button" class="btn '+(state.cartEditBread===value?'gold':'outline')+'" aria-pressed="'+(state.cartEditBread===value)+'" data-act="editcart-bread" data-option="'+value+'">'+label+'</button>'
+      ).join('')+'</div></div>':'';
+    const salads=it.salad_choices_enabled?'<div class="cart-edit-group"><h3>🥗 '+textLang('السلاطات والإضافات','סלטים ותוספות','Salads and toppings')+'</h3>'+
+      '<p class="small muted">'+textLang('حدد اللي بدك إياه، لحد 8 اختيارات','עד 8 אפשרויות','Choose up to 8 toppings')+'</p>'+
+      '<div class="salad-choices">'+available.filter(o=>o.is_available).map(o=>{
+        const selectedOption=selected.has(o.id);
+        return '<button type="button" class="salad-choice '+(selectedOption?'selected':'')+'" data-act="editcart-salad" data-id="'+e(o.id)+'" aria-pressed="'+selectedOption+'"><span>'+(selectedOption?'✓':'＋')+'</span><b>'+e(foodLang(o,'name'))+'</b></button>';
+      }).join('')+'</div>'+
+      '<button type="button" class="btn outline small" data-act="editcart-none">'+textLang('بدون سلاطات','ללא סלטים','No salads')+'</button></div>':'';
+    return '<div class="choice-overlay"><section class="choice-modal cart-edit-modal" role="dialog" aria-modal="true" aria-labelledby="cart-edit-title">'+
+      '<button class="choice-close" type="button" data-act="cancelcart" aria-label="Close">×</button>'+
+      '<div class="choice-emblem">✏️</div><h2 id="cart-edit-title">'+textLang('عدّل وجبتك','עריכת המנה','Edit your meal')+'</h2>'+
+      '<p class="muted">'+e(foodLang(it,'name'))+'</p>'+bread+salads+
+      '<p class="small muted">'+textLang('الكمية بتضل زي ما هي. بتقدر تغيّرها من السلة.','הכמות נשארת ללא שינוי.','Quantity stays the same; change it in your cart.')+'</p>'+
+      '<button class="btn gold block" type="button" data-act="savecart">'+textLang('حفظ التعديل','שמירת שינויים','Save changes')+'</button>'+
+      '<button class="btn outline block" type="button" data-act="cancelcart">'+textLang('إلغاء','ביטול','Cancel')+'</button></section></div>';
+  }
   function cartView(){
     if(!state.menu)return '';
     const entries=cartLines();
@@ -657,6 +685,53 @@ function renderAdminLeads(){
     }
     if(act==='cancel-salads'){state.saladDialogItem=null;state.saladDialogBread='';state.saladPicked=[];renderMenu();return;}
     if(act==='cancel-bread'){state.breadChoiceItem=null;renderMenu();return;}
+    if(act==='editcart'){
+      const key=el.dataset.key||'';
+      const line=cartLines().find(x=>x.key===key);
+      if(!line)return;
+      state.cartEditKey=key;
+      state.cartEditBread=line.option;
+      state.cartEditSalads=line.saladIds.filter(sid=>(state.menu.salads||[]).some(o=>o.id===sid&&o.is_available));
+      renderCart();return;
+    }
+    if(act==='editcart-bread'){
+      if(!state.cartEditKey||!['wrap','baguette'].includes(el.dataset.option))return;
+      const it=cartLines().find(x=>x.key===state.cartEditKey)?.item;
+      if(!it?.bread_choices_enabled)return;
+      state.cartEditBread=el.dataset.option;renderCart();return;
+    }
+    if(act==='editcart-salad'){
+      if(!state.cartEditKey)return;
+      const it=cartLines().find(x=>x.key===state.cartEditKey)?.item;
+      const salad=(state.menu?.salads||[]).find(x=>x.id===id&&x.is_available);
+      if(!it?.salad_choices_enabled||!salad)return;
+      if(state.cartEditSalads.includes(id))state.cartEditSalads=state.cartEditSalads.filter(x=>x!==id);
+      else{
+        if(state.cartEditSalads.length>=8){alert(textLang('الحد الأقصى 8 سلاطات','עד 8 סלטים','Maximum 8 toppings'));return;}
+        state.cartEditSalads=[...state.cartEditSalads,id];
+      }
+      renderCart();return;
+    }
+    if(act==='editcart-none'){if(!state.cartEditKey)return;state.cartEditSalads=[];renderCart();return;}
+    if(act==='cancelcart'){
+      state.cartEditKey=null;state.cartEditBread='';state.cartEditSalads=[];renderCart();return;
+    }
+    if(act==='savecart'){
+      const line=cartLines().find(x=>x.key===state.cartEditKey);
+      if(!line)return;
+      if(line.item.bread_choices_enabled&&!['wrap','baguette'].includes(state.cartEditBread)){
+        alert(textLang('اختار نوع الخبز','יש לבחור סוג לחם','Choose a bread type'));return;
+      }
+      const selected=line.item.salad_choices_enabled?state.cartEditSalads.filter(sid=>(state.menu.salads||[]).some(o=>o.id===sid&&o.is_available)):[];
+      const nextKey=cartVariantKey(line.item.id,line.item.bread_choices_enabled?state.cartEditBread:'',selected);
+      if(nextKey!==line.key){
+        const count=Number(state.cart[line.key]||0);
+        delete state.cart[line.key];
+        state.cart[nextKey]=Number(state.cart[nextKey]||0)+count;
+      }
+      state.cartEditKey=null;state.cartEditBread='';state.cartEditSalads=[];
+      renderCart();return;
+    }
     if(act==='cartplus'||act==='cartminus'){
       const key=el.dataset.key||id;
       if(!cartLines().some(x=>x.key===key))return;
