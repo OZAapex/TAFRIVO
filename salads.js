@@ -21,7 +21,7 @@
         '<p class="muted small">هون بتحدد السلاطات الموجودة فعليًا بالمطعم. كل الاختيارات بدون رسوم إضافية حاليًا. بتقدر تطفي أي خيار غير متوفر.</p>'+
         '<form data-tafrivo-salad-form>'+
         '<div class="field"><label>الاسم بالعربي *</label><input name="name_ar" required minlength="2" maxlength="70" placeholder="مثلاً: مخلل" value="'+esc(edit?.name_ar||'')+'"></div>'+
-        '<div class="field"><label>بالعبرية</label><input name="name_he" maxlength="70" value="'+esc(edit?.name_he||'')+'"></div>'+
+        '<div class="field"><label>الاسم بالعبري (עברית)</label><input name="name_he" maxlength="70" value="'+esc(edit?.name_he||'')+'"></div>'+
         '<div class="field"><label>بالإنجليزي</label><input name="name_en" maxlength="70" value="'+esc(edit?.name_en||'')+'"></div>'+
         '<label class="salad-owner-check"><input type="checkbox" name="is_available" '+(!edit||edit.is_available?'checked':'')+'> متوفر للزبائن</label>'+
         '<div class="actions"><button class="btn gold" type="submit">'+(edit?'حفظ التعديل':'إضافة الخيار')+'</button>'+
