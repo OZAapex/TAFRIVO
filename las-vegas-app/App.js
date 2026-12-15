@@ -1,0 +1,167 @@
+import React,{useState,useEffect,useMemo,useRef} from 'react';
+import {View,Text,Image,TextInput,Pressable,ScrollView,StyleSheet,ActivityIndicator,Alert,Linking,StatusBar,Modal,AppState} from 'react-native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import {menu,rpc,food,money,phone,SITE,SLUG} from './api';
+import {MAX_SALADS,cartKey,cartRows,selectionsValid,mergeCartVariant,openingStatus,validWeek} from './order-utils.mjs';
+
+const copy={
+ar:{menu:'المنيو',fav:'المفضلة',cart:'السلة',club:'نادي الزبائن',search:'ابحث عن وجبتك',all:'الكل',add:'إضافة',sold:'نفدت',empty:'لا توجد أصناف',total:'المجموع',table:'على الطاولة',takeaway:'استلام من المطعم',number:'رقم الطاولة',note:'ملاحظات الطلب',send:'إرسال عبر واتساب',hint:'اضغط إرسال في واتساب حتى يصل الطلب للمطعم.',bread:'اختار نوع الخبز',wrap:'لفة',baguette:'بجيت',retry:'إعادة المحاولة',error:'تعذر تحميل البيانات أو إتمام العملية. حاول مرة ثانية.',track:'متابعة آخر طلب',choose:'اختار طريقة الطلب ورقم الطاولة إذا لزم.',changed:'تغيّر المنيو. راجع السلة والأسعار قبل الإرسال.',emptyCart:'سلتك فارغة',waiting:'بانتظار تأكيد المطعم',accepted:'تم قبول الطلب',preparing:'جاري التحضير',ready:'طلبك جاهز',collected:'تم التسليم',cancelled:'تم الإلغاء',unknown:'الحالة غير معروفة',refresh:'تحديث',clear:'مسح السلة',customize:'تعديل الوجبة',salads:'السلاطات والإضافات',saladQuestion:'شو بتحب نحطلك؟',noSalads:'بدون سلاطات',selected:'المحدد',save:'حفظ التعديل',confirm:'إضافة للسلة',cancel:'إلغاء',edit:'✏️ تعديل',openNow:'🟢 مفتوح الآن',closedNow:'🔴 المطعم مغلق حاليًا — الطلبات متوقفة',openingHours:'ساعات العمل',closes:'لغاية',opens:'بفتح',closedDay:'عطلة',nextDay:'اليوم التالي',closedCheckout:'المطعم مسكّر حاليًا. تقدر تتصفح المنيو وتطلب لما يفتح.',maxSalads:'الحد الأقصى 8 اختيارات',cartEdited:'تم تحديث الوجبة',none:'بدون إضافات'},
+he:{menu:'תפריט',fav:'מועדפים',cart:'סל',club:'מועדון לקוחות',search:'חיפוש מנה',all:'הכל',add:'הוספה',sold:'אזל',empty:'אין מנות',total:'סה״כ',table:'ישיבה במסעדה',takeaway:'איסוף עצמי',number:'מספר שולחן',note:'הערות להזמנה',send:'שליחה בוואטסאפ',hint:'יש ללחוץ על שליחה בוואטסאפ כדי להעביר את ההזמנה למסעדה.',bread:'בחרו סוג לחם',wrap:'לאפה',baguette:'בגט',retry:'נסו שוב',error:'לא ניתן להשלים את הפעולה. נסו שוב.',track:'מעקב הזמנה אחרונה',choose:'בחרו סוג הזמנה ומספר שולחן לפי הצורך.',changed:'התפריט השתנה. בדקו את הסל והמחירים.',emptyCart:'הסל ריק',waiting:'ממתין לאישור',accepted:'התקבלה',preparing:'בהכנה',ready:'מוכנה',collected:'נמסרה',cancelled:'בוטלה',unknown:'מצב לא ידוע',refresh:'רענון',clear:'ריקון סל',customize:'עריכת המנה',salads:'סלטים ותוספות',saladQuestion:'מה תרצו להוסיף?',noSalads:'ללא סלטים',selected:'נבחרו',save:'שמירת שינויים',confirm:'הוספה לסל',cancel:'ביטול',edit:'✏️ עריכה',openNow:'🟢 פתוח עכשיו',closedNow:'🔴 המסעדה סגורה — הזמנות מושהות',openingHours:'שעות פתיחה',closes:'עד',opens:'נפתח',closedDay:'סגור',nextDay:'למחרת',closedCheckout:'המסעדה סגורה כרגע. אפשר לעיין בתפריט ולהזמין בשעות הפעילות.',maxSalads:'מקסימום 8 תוספות',cartEdited:'המנה עודכנה',none:'ללא תוספות'},
+en:{menu:'Menu',fav:'Favorites',cart:'Cart',club:'Loyalty club',search:'Find your favorite dish',all:'All',add:'Add',sold:'Sold out',empty:'No items',total:'Total',table:'Dine in',takeaway:'Pickup',number:'Table number',note:'Order notes',send:'Send via WhatsApp',hint:'Press Send in WhatsApp to deliver your order to the restaurant.',bread:'Choose bread',wrap:'Wrap',baguette:'Baguette',retry:'Try again',error:'Could not complete the request. Try again.',track:'Track last order',choose:'Choose an order type and enter a table number if needed.',changed:'The menu changed. Review your cart and prices before sending.',emptyCart:'Your cart is empty',waiting:'Awaiting confirmation',accepted:'Accepted',preparing:'Preparing',ready:'Ready',collected:'Collected',cancelled:'Cancelled',unknown:'Unknown status',refresh:'Refresh',clear:'Clear cart',customize:'Customize meal',salads:'Salads & toppings',saladQuestion:'What would you like inside?',noSalads:'No salads',selected:'Selected',save:'Save changes',confirm:'Add to cart',cancel:'Cancel',edit:'✏️ Edit',openNow:'🟢 Open now',closedNow:'🔴 Closed — ordering paused',openingHours:'Opening hours',closes:'Until',opens:'Opens',closedDay:'Closed',nextDay:'next day',closedCheckout:'The restaurant is currently closed. You can browse and order when it opens.',maxSalads:'Maximum 8 toppings',cartEdited:'Meal updated',none:'No toppings'}
+};
+const gold='#e8bd69', bg='#101012', panel='#1d1d20', muted='#aaa6a0';
+function Btn({label,onPress,active=false,disabled=false}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.btn,active&&s.gold,disabled&&{opacity:.45}]}><Text style={[s.btnText,active&&{color:bg}]}>{label}</Text></Pressable>}
+function Screen(){
+ const [lang,setLang]=useState('ar'),[data,setData]=useState(null),[error,setError]=useState(false),[loading,setLoading]=useState(true),[page,setPage]=useState('menu'),[cat,setCat]=useState('all'),[query,setQuery]=useState(''),[favorites,setFavorites]=useState([]),[cart,setCart]=useState({}),[kind,setKind]=useState(''),[table,setTable]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[track,setTrack]=useState(null),[status,setStatus]=useState('unknown'),[customize,setCustomize]=useState(null),[showHours,setShowHours]=useState(false),[clock,setClock]=useState(new Date());
+ const requestLock=useRef(false), draft=useRef(null);
+ const t=copy[lang],rtl=lang!=='en',align={textAlign:rtl?'right':'left'};
+ const load=async()=>{setLoading(true);setError(false);try{setData(await menu())}catch{setError(true)}finally{setLoading(false)}};
+ useEffect(()=>{load(); SecureStore.getItemAsync('lv-favorites').then(x=>{if(x){try{setFavorites(JSON.parse(x))}catch{}}}).catch(()=>{});SecureStore.getItemAsync('lv-tracking').then(x=>{if(x){try{setTrack(JSON.parse(x))}catch{}}}).catch(()=>{});},[]);
+ const refreshTrack=async()=>{if(!track)return;try{const v=await rpc('pager_get_tracking',{p_client_ref:track.ref,p_token:track.token});setStatus(v?.found?v.status:'waiting')}catch{setStatus('unknown')}};
+ useEffect(()=>{if(!track||page!=='track')return;refreshTrack();const timer=setInterval(refreshTrack,12000);return()=>clearInterval(timer)},[track,page]);
+ useEffect(()=>{
+   const timer=setInterval(()=>setClock(new Date()),30000);
+   const sub=AppState.addEventListener('change',status=>{if(status==='active')setClock(new Date())});
+   return()=>{clearInterval(timer);sub?.remove()};
+ },[]);
+ const items=data?.items||[];
+ const lines=cartRows(cart,items,data?.salads||[]);
+ const hours=openingStatus(data?.restaurant?.opening_hours,clock);
+ const currentCustomItem=items.find(x=>x.id===customize?.itemId);
+ const total=lines.reduce((a,x)=>a+Number(x.item.price_ils)*x.q,0), count=lines.reduce((a,x)=>a+x.q,0);
+ const filtered=useMemo(()=>items.filter(x=>(page!=='fav'||favorites.includes(x.id))&&(page==='fav'||cat==='all'||x.category_id===cat)&&(!query||[food(x,'name',lang),x.name_ar,x.name_he,x.name_en].some(v=>String(v||'').toLowerCase().includes(query.trim().toLowerCase())))),[data,page,favorites,cat,query,lang]);
+ const toggleFav=id=>{const next=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];setFavorites(next);SecureStore.setItemAsync('lv-favorites',JSON.stringify(next)).catch(()=>{})};
+ const change=(key,delta)=>setCart(prev=>{const next={...prev},v=Math.max(0,Math.min(99,(next[key]||0)+delta));if(v)next[key]=v;else delete next[key];return next});
+ const openCustomizer=(item,row=null)=>{
+   if(!item?.is_available)return;
+   setCustomize({itemId:item.id,editKey:row?.key||null,bread:row?.option||'',saladIds:(row?.saladIds||[]).filter(id=>(data?.salads||[]).some(x=>x.id===id&&x.is_available))});
+ };
+ const add=item=>{
+   if(!item?.is_available)return;
+   if(item.bread_choices_enabled||item.salad_choices_enabled)openCustomizer(item);
+   else change(item.id,1);
+ };
+ const toggleSalad=id=>setCustomize(previous=>{
+   if(!previous)return previous;
+   const before=previous.saladIds||[];
+   if(before.includes(id))return {...previous,saladIds:before.filter(x=>x!==id)};
+   if(before.length>=MAX_SALADS){Alert.alert(t.maxSalads);return previous;}
+   return {...previous,saladIds:[...before,id]};
+ });
+ const saveCustomization=()=>{
+   if(!customize||!currentCustomItem)return;
+   if(currentCustomItem.bread_choices_enabled&&!['wrap','baguette'].includes(customize.bread)){
+     Alert.alert(t.bread);return;
+   }
+   const saladIds=currentCustomItem.salad_choices_enabled?customize.saladIds.filter(id=>(data?.salads||[]).some(x=>x.id===id&&x.is_available)):[];
+   const newKey=cartKey(currentCustomItem.id,currentCustomItem.bread_choices_enabled?customize.bread:'',saladIds);
+   if(customize.editKey)setCart(previous=>mergeCartVariant(previous,customize.editKey,newKey));
+   else change(newKey,1);
+   setCustomize(null);
+ };
+ const dayNames={ar:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],he:['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']};
+ const saladText=row=>(row.salads||[]).length?row.salads.map(x=>food(x,'name',lang)).join('، '):t.noSalads;
+ const hoursView=()=>{
+   if(!hours.configured)return null;
+   return <View style={[s.hoursCard,!hours.open&&s.hoursClosed]}>
+     <Text style={s.hoursHeadline}>{hours.open?t.openNow:t.closedNow}</Text>
+     {hours.open&&<Text style={s.body}>{t.closes} {hours.closes}</Text>}
+     {!hours.open&&hours.next&&<Text style={s.body}>{t.opens} {dayNames[lang][hours.next.day]} {hours.next.open}</Text>}
+     <Btn label={t.openingHours+(showHours?' −':' +')} onPress={()=>setShowHours(x=>!x)}/>
+     {showHours&&validWeek(data?.restaurant?.opening_hours)&&data.restaurant.opening_hours.map((d,i)=>
+       <View style={s.hoursLine} key={i}><Text style={s.body}>{dayNames[lang][i]}</Text><Text style={s.body}>{d.closed?t.closedDay:d.open+' – '+d.close+(d.close<d.open?' ('+t.nextDay+')':'')}</Text></View>
+     )}
+   </View>;
+ };
+ const external=async url=>{try{await Linking.openURL(url)}catch{Alert.alert(t.error)}};
+ const checkout=async()=>{
+  if(requestLock.current||!lines.length)return;
+  if(!openingStatus(data?.restaurant?.opening_hours,new Date()).open){Alert.alert(t.closedCheckout);setClock(new Date());return;}
+  if(!['table','takeaway'].includes(kind)||(kind==='table'&&!table.trim())){Alert.alert(t.choose);return}
+  requestLock.current=true;setBusy(true);
+  try{
+   const fresh=await menu();setData(fresh);setClock(new Date());
+   if(!openingStatus(fresh.restaurant.opening_hours,new Date()).open){Alert.alert(t.closedCheckout);return;}
+   if(lines.some(row=>!selectionsValid(row,fresh.items.find(item=>item.id===row.item.id),fresh.salads))){Alert.alert(t.changed);return}
+   const p=phone(fresh.restaurant.public_phone);if(!p)throw new Error('Invalid phone');
+   const body=['طلب جديد من LAS VEGAS',kind==='table'?'على الطاولة — '+table.trim():'تيك أواي — استلام من المطعم',...lines.flatMap(x=>[x.q+' × '+food(x.item,'name',lang)+(x.option?' ('+t[x.option]+')':'')+' — '+money(Number(x.item.price_ils)*x.q),...(x.item.salad_choices_enabled?['🥗 '+(x.salads.length?saladText(x):t.noSalads)]:[])]),'المجموع: '+money(total),note.trim()?'ملاحظات: '+note.trim():''].filter(Boolean);
+   if(fresh.pager){
+    if(lines.length>12){Alert.alert(t.error);return}
+    const fields={restaurant_id:fresh.restaurant.id,kind,table:kind==='table'?table.trim():'',note:note.trim(),lang,lines:lines.map(x=>({id:x.item.id,qty:x.q,option:x.option,salads:x.saladIds}))};
+    const fingerprint=JSON.stringify(fields);let pending=draft.current;
+    if(!pending||pending.fingerprint!==fingerprint||Date.now()-pending.payload.issued_at>8*60*1000){pending={fingerprint,payload:{...fields,client_ref:Crypto.randomUUID(),issued_at:Date.now()},token:Array.from(await Crypto.getRandomBytesAsync(32),b=>b.toString(16).padStart(2,'0')).join('')};draft.current=pending}
+    const result=await rpc('pager_prepare_short_order',{p_payload:pending.payload,p_token:pending.token});
+    if(!/^[0-9A-F]{16}$/.test(String(result?.code||'')))throw new Error('Invalid order code');
+    const record={ref:pending.payload.client_ref,token:pending.token};setTrack(record);await SecureStore.setItemAsync('lv-tracking',JSON.stringify(record)).catch(()=>{});
+    body.push('TAFRIVO SMART PAGER','كود التأكيد: '+result.code,'لصاحب المطعم فقط — بعد وصول الطلب والتحقق منه:',SITE+'pager/confirm/'+result.code);
+   }
+   await Linking.openURL('https://wa.me/'+p+'?text='+encodeURIComponent(body.join('\n')));
+  }catch{Alert.alert(t.error)}finally{requestLock.current=false;setBusy(false)}
+ };
+ const switchPage=x=>{setPage(x);setQuery('')};
+ return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content"/><View style={s.header}><Text style={s.wordmark}>LAS VEGAS</Text><View style={s.row}>{['ar','he','en'].map(x=><Pressable key={x} onPress={()=>setLang(x)}><Text style={[s.language,lang===x&&{color:gold}]}>{x.toUpperCase()}</Text></Pressable>)}</View></View>
+ {loading?<View style={s.center}><ActivityIndicator color={gold} size="large"/></View>:error||!data?<View style={s.center}><Text style={s.body}>{t.error}</Text><Btn label={t.retry} onPress={load}/></View>:<ScrollView style={s.main} contentContainerStyle={{paddingBottom:28}} keyboardShouldPersistTaps="handled">
+ {(page==='menu'||page==='fav')&&<>
+ {page==='menu'&&<><View style={s.hero}>{data.restaurant.cover_url&&<Image source={{uri:data.restaurant.cover_url}} style={s.cover}/>}<View style={s.overlay}/><View style={s.heroContent}>{data.restaurant.logo_url&&<Image source={{uri:data.restaurant.logo_url}} style={s.logo}/>}<Text style={s.heroTitle}>{data.restaurant.name}</Text><Text style={s.body}>{data.restaurant.description||''}</Text></View></View>{hoursView()}
+ <View style={s.row}><Btn label={t.refresh} onPress={load}/>{data.loyalty&&<Btn label={t.club} onPress={()=>external(SITE+'loyalty/join/'+SLUG)}/>}{track&&<Btn label={t.track} onPress={()=>switchPage('track')}/>}</View></>}
+ <TextInput value={query} onChangeText={setQuery} placeholder={t.search} placeholderTextColor={muted} style={[s.input,align]}/>
+ {page==='menu'&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>{[{id:'all'},...data.categories].map(x=><Btn key={x.id} label={x.id==='all'?t.all:food(x,'name',lang)} active={cat===x.id} onPress={()=>setCat(x.id)}/>)}</ScrollView>}
+ <Text style={[s.heading,align]}>{page==='fav'?t.fav:t.menu}</Text>
+ {!filtered.length&&<Text style={s.body}>{t.empty}</Text>}
+ {filtered.map(x=><View key={x.id} style={s.item}>{x.image_url&&<Image source={{uri:x.image_url}} style={s.foodImage}/>}<View style={{flex:1,gap:5}}><Text style={[s.itemTitle,align]}>{food(x,'name',lang)}</Text><Text style={[s.body,align]} numberOfLines={3}>{food(x,'description',lang)}</Text><Text style={[s.price,align]}>{money(x.price_ils)}</Text><View style={s.row}><Btn label={x.is_available?t.add:t.sold} active disabled={!x.is_available} onPress={()=>add(x)}/><Btn label={favorites.includes(x.id)?'♥':'♡'} onPress={()=>toggleFav(x.id)}/></View></View></View>)}
+ </>}
+ {page==='cart'&&<><Text style={[s.heading,align]}>{t.cart}</Text>{hoursView()}{!lines.length?<Text style={s.body}>{t.emptyCart}</Text>:<>
+ {lines.map(x=><View key={x.key} style={s.cartLine}><Text style={[s.itemTitle,align]}>{food(x.item,'name',lang)} {x.option?' • '+t[x.option]:''}</Text>{x.item.salad_choices_enabled&&<Text style={[s.body,align]}>🥗 {saladText(x)}</Text>}<Text style={s.price}>{money(x.q*Number(x.item.price_ils))}</Text><View style={s.row}>{(x.item.bread_choices_enabled||x.item.salad_choices_enabled)&&<Btn label={t.edit} onPress={()=>openCustomizer(x.item,x)}/>}<Btn label="−" onPress={()=>change(x.key,-1)}/><Text style={s.body}>{x.q}</Text><Btn label="+" onPress={()=>change(x.key,1)}/></View></View>)}
+ <Text style={s.heading}>{t.total}: {money(total)}</Text><View style={s.row}><Btn label={t.table} active={kind==='table'} onPress={()=>setKind('table')}/><Btn label={t.takeaway} active={kind==='takeaway'} onPress={()=>setKind('takeaway')}/></View>
+ {kind==='table'&&<TextInput maxLength={32} value={table} onChangeText={setTable} placeholder={t.number} placeholderTextColor={muted} style={[s.input,align]}/>}
+ <TextInput maxLength={240} value={note} onChangeText={setNote} placeholder={t.note} placeholderTextColor={muted} style={[s.input,align]}/>
+ <Btn label={busy?'…':t.send} active disabled={busy||!hours.open} onPress={checkout}/>{!hours.open&&<Text style={s.body}>{t.closedCheckout}</Text>}<Text style={s.body}>{t.hint}</Text><Btn label={t.clear} disabled={busy} onPress={()=>{setCart({});draft.current=null}}/>
+ </>}</>}
+ {page==='track'&&<View style={s.center}><Text style={s.heading}>{t.track}</Text><Text style={s.price}>{t[status]||t.unknown}</Text><Btn label={t.refresh} onPress={refreshTrack}/></View>}
+ </ScrollView>}
+ <Modal visible={!!customize} transparent animationType="slide" onRequestClose={()=>setCustomize(null)}>
+   <SafeAreaView style={s.modalBackground}>
+     <View style={s.modalPanel}>
+       <Text style={[s.heading,align]}>{customize?.editKey?t.customize:t.saladQuestion}</Text>
+       <Text style={[s.body,align]}>{currentCustomItem?food(currentCustomItem,'name',lang):''}</Text>
+       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:12}}>
+         {currentCustomItem?.bread_choices_enabled&&<>
+           <Text style={[s.itemTitle,align]}>{t.bread}</Text>
+           <View style={s.row}>
+             {['wrap','baguette'].map(option=><Btn key={option} label={t[option]} active={customize?.bread===option} onPress={()=>setCustomize(v=>({...v,bread:option}))}/>)}
+           </View>
+         </>}
+         {currentCustomItem?.salad_choices_enabled&&<>
+           <Text style={[s.itemTitle,align]}>🥗 {t.salads}</Text>
+           <Text style={s.body}>{t.saladQuestion} • {t.selected}: {customize?.saladIds?.length||0}/{MAX_SALADS}</Text>
+           <View style={s.saladGrid}>
+             {(data?.salads||[]).filter(x=>x.is_available).map(opt=>{
+               const selected=customize?.saladIds?.includes(opt.id);
+               return <Pressable key={opt.id} onPress={()=>toggleSalad(opt.id)} accessibilityRole="checkbox" accessibilityState={{checked:!!selected}} style={[s.saladOption,selected&&s.saladSelected]}>
+                 <Text style={s.body}>{selected?'✓':'＋'} {food(opt,'name',lang)}</Text>
+               </Pressable>;
+             })}
+           </View>
+           <Btn label={t.noSalads} onPress={()=>setCustomize(v=>({...v,saladIds:[]}))}/>
+         </>}
+       </ScrollView>
+       <Btn label={customize?.editKey?t.save:t.confirm} active onPress={saveCustomization}/>
+       <Btn label={t.cancel} onPress={()=>setCustomize(null)}/>
+     </View>
+   </SafeAreaView>
+ </Modal>
+ <View style={s.tabs}>{[['menu',t.menu],['fav',t.fav],['cart',t.cart+' ('+count+')']].map(([x,label])=><Pressable key={x} style={s.tab} onPress={()=>switchPage(x)}><Text style={[s.tabText,page===x&&{color:gold}]}>{label}</Text></Pressable>)}</View></SafeAreaView>
+}
+export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>}
+const s=StyleSheet.create({safe:{flex:1,backgroundColor:bg},header:{paddingHorizontal:18,paddingVertical:12,borderBottomWidth:1,borderColor:'#343236',flexDirection:'row',justifyContent:'space-between',alignItems:'center'},wordmark:{color:gold,fontWeight:'900',fontSize:21,letterSpacing:2},language:{color:muted,fontWeight:'700',padding:4},main:{flex:1,paddingHorizontal:16},center:{flex:1,alignItems:'center',justifyContent:'center',padding:24,gap:16},row:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8,marginVertical:5},hero:{height:235,borderRadius:24,overflow:'hidden',backgroundColor:panel,marginTop:14,marginBottom:10,justifyContent:'flex-end'},cover:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},overlay:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(0,0,0,.56)'},heroContent:{padding:18,gap:6},logo:{width:72,height:72,borderRadius:36,backgroundColor:bg},heroTitle:{color:'#fff',fontSize:30,fontWeight:'900'},heading:{color:'#fff',fontSize:23,fontWeight:'800',marginVertical:15},body:{color:'#c3c0bc',fontSize:14,lineHeight:20},input:{backgroundColor:panel,borderColor:'#3b393b',borderWidth:1,borderRadius:15,padding:15,color:'#fff',fontSize:16,marginVertical:10},categories:{gap:8,paddingVertical:8},btn:{paddingVertical:11,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:'#514638',backgroundColor:panel,alignItems:'center'},gold:{backgroundColor:gold,borderColor:gold},btnText:{color:gold,fontWeight:'700',fontSize:14},item:{flexDirection:'row',backgroundColor:panel,padding:12,borderRadius:18,marginBottom:10,gap:12,alignItems:'center'},foodImage:{width:100,height:105,borderRadius:12,backgroundColor:bg},itemTitle:{fontSize:17,color:'#fff',fontWeight:'700'},price:{fontSize:17,color:gold,fontWeight:'800'},cartLine:{backgroundColor:panel,padding:15,borderRadius:15,marginBottom:10,gap:7},tabs:{flexDirection:'row',borderTopWidth:1,borderColor:'#353135',backgroundColor:panel},tab:{flex:1,alignItems:'center',paddingVertical:15},tabText:{fontSize:15,fontWeight:'700',color:muted},
+hoursCard:{backgroundColor:'#182b24',borderColor:'#365e47',borderWidth:1,borderRadius:16,padding:14,marginTop:12,marginBottom:12,gap:8},
+hoursClosed:{backgroundColor:'#35231c',borderColor:'#85583a'},
+hoursHeadline:{fontSize:16,fontWeight:'800',color:'#fff'},
+hoursLine:{flexDirection:'row',justifyContent:'space-between',gap:12,borderBottomWidth:1,borderColor:'#5553',paddingVertical:6},
+modalBackground:{flex:1,backgroundColor:'rgba(0,0,0,.77)',justifyContent:'flex-end'},
+modalPanel:{maxHeight:'87%',backgroundColor:panel,padding:18,paddingBottom:28,borderTopLeftRadius:26,borderTopRightRadius:26,gap:12},
+saladGrid:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:12,marginBottom:14},
+saladOption:{borderColor:'#605e59',borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:11,minWidth:'44%',flexGrow:1},
+saladSelected:{borderColor:gold,backgroundColor:'#3a3425'}});

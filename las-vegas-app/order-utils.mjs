@@ -1,0 +1,75 @@
+// Shared, dependency-free order and local opening-hour rules. Expo Metro supports .mjs.
+export const MAX_SALADS = 8;
+const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const TIME_RE=/^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+export function cartKey(itemId,bread='',saladIds=[]) {
+  const ids=[...new Set(saladIds)].sort();
+  return ids.length?itemId+'|'+bread+'|'+ids.join(','):bread?itemId+'|'+bread:itemId;
+}
+export function parseCartKey(value) {
+  const [id,bread='',selected='']=String(value).split('|');
+  return {id,bread:bread==='wrap'||bread==='baguette'?bread:'',saladIds:selected.split(',').filter(Boolean)};
+}
+export function cartRows(cart,items,saladOptions) {
+  return Object.entries(cart||{}).flatMap(([key,quantity])=>{
+    const {id,bread,saladIds}=parseCartKey(key);
+    const item=(items||[]).find(x=>x.id===id);
+    const qty=Number(quantity);
+    if(!item||!Number.isFinite(qty)||qty<=0)return [];
+    const salads=saladIds.map(k=>(saladOptions||[]).find(x=>x.id===k)).filter(Boolean);
+    return [{key,item,option:bread,saladIds,salads,q:qty}];
+  });
+}
+export function selectionsValid(row,item,saladOptions) {
+  if(!item||!item.is_available||Number(item.price_ils)!==Number(row.item.price_ils)
+    ||!!item.bread_choices_enabled!==!!row.item.bread_choices_enabled
+    ||!!item.salad_choices_enabled!==!!row.item.salad_choices_enabled)return false;
+  if(item.bread_choices_enabled&&!['wrap','baguette'].includes(row.option))return false;
+  if(!item.bread_choices_enabled&&row.option)return false;
+  if(!item.salad_choices_enabled&&row.saladIds.length)return false;
+  if(row.saladIds.length>MAX_SALADS||new Set(row.saladIds).size!==row.saladIds.length)return false;
+  return row.saladIds.every(id=>(saladOptions||[]).some(s=>s.id===id&&s.is_available));
+}
+export function mergeCartVariant(cart,oldKey,updatedKey) {
+  const next={...cart},qty=Number(next[oldKey]||0);
+  if(!qty||oldKey===updatedKey)return next;
+  delete next[oldKey];
+  next[updatedKey]=Number(next[updatedKey]||0)+qty;
+  return next;
+}
+export function validWeek(week) {
+  return Array.isArray(week)&&week.length===7&&week.every(day=>
+    day&&typeof day==='object'&&typeof day.closed==='boolean'&&
+    (day.closed||(TIME_RE.test(day.open)&&TIME_RE.test(day.close)&&day.open!==day.close))
+  );
+}
+function minute(v){return Number(v.slice(0,2))*60+Number(v.slice(3,5));}
+export function israelDayAndMinute(date=new Date()) {
+  const parts=new Intl.DateTimeFormat('en-US',{
+    timeZone:'Asia/Jerusalem',weekday:'short',hour:'2-digit',
+    minute:'2-digit',hourCycle:'h23'
+  }).formatToParts(date);
+  const value=type=>parts.find(x=>x.type===type)?.value;
+  return {day:WEEK.indexOf(value('weekday')),minute:Number(value('hour'))*60+Number(value('minute'))};
+}
+export function openingStatus(schedule,date=new Date()) {
+  if(!validWeek(schedule))return {configured:false,open:true};
+  const {day,minute:now}=israelDayAndMinute(date);
+  if(day<0)return {configured:true,open:false};
+  const today=schedule[day],prev=schedule[(day+6)%7];
+  if(!prev.closed&&minute(prev.close)<minute(prev.open)&&now<minute(prev.close)){
+    return {configured:true,open:true,closes:prev.close,overnight:true,day};
+  }
+  if(!today.closed&&now>=minute(today.open)&&(
+    minute(today.close)<minute(today.open)||now<minute(today.close)
+  )){
+    return {configured:true,open:true,closes:today.close,day};
+  }
+  for(let delta=0;delta<=7;delta++){
+    const i=(day+delta)%7,d=schedule[i];
+    if(d.closed||(delta===0&&now>=minute(d.open)))continue;
+    return {configured:true,open:false,next:{day:i,open:d.open}};
+  }
+  return {configured:true,open:false};
+}

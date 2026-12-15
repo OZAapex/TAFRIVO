@@ -1,0 +1,36 @@
+name: LAS VEGAS iOS code validation
+on:
+  push:
+    branches: [main, las-vegas-native-app]
+    paths:
+      - 'las-vegas-app/**'
+      - '.github/workflows/las-vegas-ios-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: las-vegas-ios-validation
+  cancel-in-progress: true
+jobs:
+  ios-bundle:
+    name: iOS JS bundle, Expo dependencies and native order rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: las-vegas-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test menu, salads, cart and business hours
+        run: node order-utils.test.mjs
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Expo package compatibility
+        run: npx expo install --check
+      - name: Bundle production JavaScript for iOS
+        run: npx expo export --platform ios --output-dir /tmp/las-vegas-ios-bundle
+      - name: Check iOS app configuration
+        run: npx expo config --json > /tmp/las-vegas-ios-config.json

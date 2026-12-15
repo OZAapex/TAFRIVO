@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "LAS VEGAS",
+    "slug": "las-vegas-tafrivo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "com.ozaapex.lasvegas",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.ozaapex.lasvegas"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
