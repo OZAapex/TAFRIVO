@@ -1,7 +1,7 @@
 name: LAS VEGAS Android preview
 on:
   push:
-    branches: [las-vegas-native-app]
+    branches: [main, las-vegas-native-app]
     paths:
       - 'las-vegas-app/**'
       - '.github/workflows/las-vegas-android.yml'
