@@ -1,7 +1,7 @@
 name: LAS VEGAS iOS code validation
 on:
   push:
-    branches: [las-vegas-native-app]
+    branches: [main, las-vegas-native-app]
     paths:
       - 'las-vegas-app/**'
       - '.github/workflows/las-vegas-ios-validation.yml'
