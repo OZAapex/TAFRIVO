@@ -1,32 +1,80 @@
 import React,{useState,useEffect,useMemo,useRef} from 'react';
-import {View,Text,Image,TextInput,Pressable,ScrollView,StyleSheet,ActivityIndicator,Alert,Linking,StatusBar} from 'react-native';
+import {View,Text,Image,TextInput,Pressable,ScrollView,StyleSheet,ActivityIndicator,Alert,Linking,StatusBar,Modal,AppState} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import {menu,rpc,food,money,phone,SITE,SLUG} from './api';
+import {MAX_SALADS,cartKey,cartRows,selectionsValid,mergeCartVariant,openingStatus,validWeek} from './order-utils.mjs';
 
 const copy={
-ar:{menu:'المنيو',fav:'المفضلة',cart:'السلة',club:'نادي الزبائن',search:'ابحث عن وجبتك',all:'الكل',add:'إضافة',sold:'نفدت',empty:'لا توجد أصناف',total:'المجموع',table:'على الطاولة',takeaway:'استلام من المطعم',number:'رقم الطاولة',note:'ملاحظات الطلب',send:'إرسال عبر واتساب',hint:'اضغط إرسال في واتساب حتى يصل الطلب للمطعم.',bread:'اختار نوع الخبز',wrap:'لفة',baguette:'بجيت',retry:'إعادة المحاولة',error:'تعذر تحميل البيانات أو إتمام العملية. حاول مرة ثانية.',track:'متابعة آخر طلب',choose:'اختار طريقة الطلب ورقم الطاولة إذا لزم.',changed:'تغيّر المنيو. راجع السلة والأسعار قبل الإرسال.',emptyCart:'سلتك فارغة',waiting:'بانتظار تأكيد المطعم',accepted:'تم قبول الطلب',preparing:'جاري التحضير',ready:'طلبك جاهز',collected:'تم التسليم',cancelled:'تم الإلغاء',unknown:'الحالة غير معروفة',refresh:'تحديث',clear:'مسح السلة'},
-he:{menu:'תפריט',fav:'מועדפים',cart:'סל',club:'מועדון לקוחות',search:'חיפוש מנה',all:'הכל',add:'הוספה',sold:'אזל',empty:'אין מנות',total:'סה״כ',table:'ישיבה במסעדה',takeaway:'איסוף עצמי',number:'מספר שולחן',note:'הערות להזמנה',send:'שליחה בוואטסאפ',hint:'יש ללחוץ על שליחה בוואטסאפ כדי להעביר את ההזמנה למסעדה.',bread:'בחרו סוג לחם',wrap:'לאפה',baguette:'בגט',retry:'נסו שוב',error:'לא ניתן להשלים את הפעולה. נסו שוב.',track:'מעקב הזמנה אחרונה',choose:'בחרו סוג הזמנה ומספר שולחן לפי הצורך.',changed:'התפריט השתנה. בדקו את הסל והמחירים.',emptyCart:'הסל ריק',waiting:'ממתין לאישור',accepted:'התקבלה',preparing:'בהכנה',ready:'מוכנה',collected:'נמסרה',cancelled:'בוטלה',unknown:'מצב לא ידוע',refresh:'רענון',clear:'ריקון סל'},
-en:{menu:'Menu',fav:'Favorites',cart:'Cart',club:'Loyalty club',search:'Find your favorite dish',all:'All',add:'Add',sold:'Sold out',empty:'No items',total:'Total',table:'Dine in',takeaway:'Pickup',number:'Table number',note:'Order notes',send:'Send via WhatsApp',hint:'Press Send in WhatsApp to deliver your order to the restaurant.',bread:'Choose bread',wrap:'Wrap',baguette:'Baguette',retry:'Try again',error:'Could not complete the request. Try again.',track:'Track last order',choose:'Choose an order type and enter a table number if needed.',changed:'The menu changed. Review your cart and prices before sending.',emptyCart:'Your cart is empty',waiting:'Awaiting confirmation',accepted:'Accepted',preparing:'Preparing',ready:'Ready',collected:'Collected',cancelled:'Cancelled',unknown:'Unknown status',refresh:'Refresh',clear:'Clear cart'}
+ar:{menu:'المنيو',fav:'المفضلة',cart:'السلة',club:'نادي الزبائن',search:'ابحث عن وجبتك',all:'الكل',add:'إضافة',sold:'نفدت',empty:'لا توجد أصناف',total:'المجموع',table:'على الطاولة',takeaway:'استلام من المطعم',number:'رقم الطاولة',note:'ملاحظات الطلب',send:'إرسال عبر واتساب',hint:'اضغط إرسال في واتساب حتى يصل الطلب للمطعم.',bread:'اختار نوع الخبز',wrap:'لفة',baguette:'بجيت',retry:'إعادة المحاولة',error:'تعذر تحميل البيانات أو إتمام العملية. حاول مرة ثانية.',track:'متابعة آخر طلب',choose:'اختار طريقة الطلب ورقم الطاولة إذا لزم.',changed:'تغيّر المنيو. راجع السلة والأسعار قبل الإرسال.',emptyCart:'سلتك فارغة',waiting:'بانتظار تأكيد المطعم',accepted:'تم قبول الطلب',preparing:'جاري التحضير',ready:'طلبك جاهز',collected:'تم التسليم',cancelled:'تم الإلغاء',unknown:'الحالة غير معروفة',refresh:'تحديث',clear:'مسح السلة',customize:'تعديل الوجبة',salads:'السلاطات والإضافات',saladQuestion:'شو بتحب نحطلك؟',noSalads:'بدون سلاطات',selected:'المحدد',save:'حفظ التعديل',confirm:'إضافة للسلة',cancel:'إلغاء',edit:'✏️ تعديل',openNow:'🟢 مفتوح الآن',closedNow:'🔴 المطعم مغلق حاليًا — الطلبات متوقفة',openingHours:'ساعات العمل',closes:'لغاية',opens:'بفتح',closedDay:'عطلة',nextDay:'اليوم التالي',closedCheckout:'المطعم مسكّر حاليًا. تقدر تتصفح المنيو وتطلب لما يفتح.',maxSalads:'الحد الأقصى 8 اختيارات',cartEdited:'تم تحديث الوجبة',none:'بدون إضافات'},
+he:{menu:'תפריט',fav:'מועדפים',cart:'סל',club:'מועדון לקוחות',search:'חיפוש מנה',all:'הכל',add:'הוספה',sold:'אזל',empty:'אין מנות',total:'סה״כ',table:'ישיבה במסעדה',takeaway:'איסוף עצמי',number:'מספר שולחן',note:'הערות להזמנה',send:'שליחה בוואטסאפ',hint:'יש ללחוץ על שליחה בוואטסאפ כדי להעביר את ההזמנה למסעדה.',bread:'בחרו סוג לחם',wrap:'לאפה',baguette:'בגט',retry:'נסו שוב',error:'לא ניתן להשלים את הפעולה. נסו שוב.',track:'מעקב הזמנה אחרונה',choose:'בחרו סוג הזמנה ומספר שולחן לפי הצורך.',changed:'התפריט השתנה. בדקו את הסל והמחירים.',emptyCart:'הסל ריק',waiting:'ממתין לאישור',accepted:'התקבלה',preparing:'בהכנה',ready:'מוכנה',collected:'נמסרה',cancelled:'בוטלה',unknown:'מצב לא ידוע',refresh:'רענון',clear:'ריקון סל',customize:'עריכת המנה',salads:'סלטים ותוספות',saladQuestion:'מה תרצו להוסיף?',noSalads:'ללא סלטים',selected:'נבחרו',save:'שמירת שינויים',confirm:'הוספה לסל',cancel:'ביטול',edit:'✏️ עריכה',openNow:'🟢 פתוח עכשיו',closedNow:'🔴 המסעדה סגורה — הזמנות מושהות',openingHours:'שעות פתיחה',closes:'עד',opens:'נפתח',closedDay:'סגור',nextDay:'למחרת',closedCheckout:'המסעדה סגורה כרגע. אפשר לעיין בתפריט ולהזמין בשעות הפעילות.',maxSalads:'מקסימום 8 תוספות',cartEdited:'המנה עודכנה',none:'ללא תוספות'},
+en:{menu:'Menu',fav:'Favorites',cart:'Cart',club:'Loyalty club',search:'Find your favorite dish',all:'All',add:'Add',sold:'Sold out',empty:'No items',total:'Total',table:'Dine in',takeaway:'Pickup',number:'Table number',note:'Order notes',send:'Send via WhatsApp',hint:'Press Send in WhatsApp to deliver your order to the restaurant.',bread:'Choose bread',wrap:'Wrap',baguette:'Baguette',retry:'Try again',error:'Could not complete the request. Try again.',track:'Track last order',choose:'Choose an order type and enter a table number if needed.',changed:'The menu changed. Review your cart and prices before sending.',emptyCart:'Your cart is empty',waiting:'Awaiting confirmation',accepted:'Accepted',preparing:'Preparing',ready:'Ready',collected:'Collected',cancelled:'Cancelled',unknown:'Unknown status',refresh:'Refresh',clear:'Clear cart',customize:'Customize meal',salads:'Salads & toppings',saladQuestion:'What would you like inside?',noSalads:'No salads',selected:'Selected',save:'Save changes',confirm:'Add to cart',cancel:'Cancel',edit:'✏️ Edit',openNow:'🟢 Open now',closedNow:'🔴 Closed — ordering paused',openingHours:'Opening hours',closes:'Until',opens:'Opens',closedDay:'Closed',nextDay:'next day',closedCheckout:'The restaurant is currently closed. You can browse and order when it opens.',maxSalads:'Maximum 8 toppings',cartEdited:'Meal updated',none:'No toppings'}
 };
 const gold='#e8bd69', bg='#101012', panel='#1d1d20', muted='#aaa6a0';
 function Btn({label,onPress,active=false,disabled=false}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.btn,active&&s.gold,disabled&&{opacity:.45}]}><Text style={[s.btnText,active&&{color:bg}]}>{label}</Text></Pressable>}
 function Screen(){
- const [lang,setLang]=useState('ar'),[data,setData]=useState(null),[error,setError]=useState(false),[loading,setLoading]=useState(true),[page,setPage]=useState('menu'),[cat,setCat]=useState('all'),[query,setQuery]=useState(''),[favorites,setFavorites]=useState([]),[cart,setCart]=useState({}),[kind,setKind]=useState(''),[table,setTable]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[track,setTrack]=useState(null),[status,setStatus]=useState('unknown');
+ const [lang,setLang]=useState('ar'),[data,setData]=useState(null),[error,setError]=useState(false),[loading,setLoading]=useState(true),[page,setPage]=useState('menu'),[cat,setCat]=useState('all'),[query,setQuery]=useState(''),[favorites,setFavorites]=useState([]),[cart,setCart]=useState({}),[kind,setKind]=useState(''),[table,setTable]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[track,setTrack]=useState(null),[status,setStatus]=useState('unknown'),[customize,setCustomize]=useState(null),[showHours,setShowHours]=useState(false),[clock,setClock]=useState(new Date());
  const requestLock=useRef(false), draft=useRef(null);
  const t=copy[lang],rtl=lang!=='en',align={textAlign:rtl?'right':'left'};
  const load=async()=>{setLoading(true);setError(false);try{setData(await menu())}catch{setError(true)}finally{setLoading(false)}};
  useEffect(()=>{load(); SecureStore.getItemAsync('lv-favorites').then(x=>{if(x){try{setFavorites(JSON.parse(x))}catch{}}}).catch(()=>{});SecureStore.getItemAsync('lv-tracking').then(x=>{if(x){try{setTrack(JSON.parse(x))}catch{}}}).catch(()=>{});},[]);
  const refreshTrack=async()=>{if(!track)return;try{const v=await rpc('pager_get_tracking',{p_client_ref:track.ref,p_token:track.token});setStatus(v?.found?v.status:'waiting')}catch{setStatus('unknown')}};
  useEffect(()=>{if(!track||page!=='track')return;refreshTrack();const timer=setInterval(refreshTrack,12000);return()=>clearInterval(timer)},[track,page]);
+ useEffect(()=>{
+   const timer=setInterval(()=>setClock(new Date()),30000);
+   const sub=AppState.addEventListener('change',status=>{if(status==='active')setClock(new Date())});
+   return()=>{clearInterval(timer);sub?.remove()};
+ },[]);
  const items=data?.items||[];
- const lines=Object.entries(cart).flatMap(([key,q])=>{const [id,option='']=key.split('|');const item=items.find(x=>x.id===id);return item&&q>0?[{key,item,option,q}]:[]});
+ const lines=cartRows(cart,items,data?.salads||[]);
+ const hours=openingStatus(data?.restaurant?.opening_hours,clock);
+ const currentCustomItem=items.find(x=>x.id===customize?.itemId);
  const total=lines.reduce((a,x)=>a+Number(x.item.price_ils)*x.q,0), count=lines.reduce((a,x)=>a+x.q,0);
  const filtered=useMemo(()=>items.filter(x=>(page!=='fav'||favorites.includes(x.id))&&(page==='fav'||cat==='all'||x.category_id===cat)&&(!query||[food(x,'name',lang),x.name_ar,x.name_he,x.name_en].some(v=>String(v||'').toLowerCase().includes(query.trim().toLowerCase())))),[data,page,favorites,cat,query,lang]);
  const toggleFav=id=>{const next=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];setFavorites(next);SecureStore.setItemAsync('lv-favorites',JSON.stringify(next)).catch(()=>{})};
  const change=(key,delta)=>setCart(prev=>{const next={...prev},v=Math.max(0,Math.min(99,(next[key]||0)+delta));if(v)next[key]=v;else delete next[key];return next});
- const add=item=>{if(!item.is_available)return;if(item.bread_choices_enabled)Alert.alert(t.bread,food(item,'name',lang),[{text:t.wrap,onPress:()=>change(item.id+'|wrap',1)},{text:t.baguette,onPress:()=>change(item.id+'|baguette',1)},{text:'Cancel',style:'cancel'}]);else change(item.id,1)};
+ const openCustomizer=(item,row=null)=>{
+   if(!item?.is_available)return;
+   setCustomize({itemId:item.id,editKey:row?.key||null,bread:row?.option||'',saladIds:(row?.saladIds||[]).filter(id=>(data?.salads||[]).some(x=>x.id===id&&x.is_available))});
+ };
+ const add=item=>{
+   if(!item?.is_available)return;
+   if(item.bread_choices_enabled||item.salad_choices_enabled)openCustomizer(item);
+   else change(item.id,1);
+ };
+ const toggleSalad=id=>setCustomize(previous=>{
+   if(!previous)return previous;
+   const before=previous.saladIds||[];
+   if(before.includes(id))return {...previous,saladIds:before.filter(x=>x!==id)};
+   if(before.length>=MAX_SALADS){Alert.alert(t.maxSalads);return previous;}
+   return {...previous,saladIds:[...before,id]};
+ });
+ const saveCustomization=()=>{
+   if(!customize||!currentCustomItem)return;
+   if(currentCustomItem.bread_choices_enabled&&!['wrap','baguette'].includes(customize.bread)){
+     Alert.alert(t.bread);return;
+   }
+   const saladIds=currentCustomItem.salad_choices_enabled?customize.saladIds.filter(id=>(data?.salads||[]).some(x=>x.id===id&&x.is_available)):[];
+   const newKey=cartKey(currentCustomItem.id,currentCustomItem.bread_choices_enabled?customize.bread:'',saladIds);
+   if(customize.editKey)setCart(previous=>mergeCartVariant(previous,customize.editKey,newKey));
+   else change(newKey,1);
+   setCustomize(null);
+ };
+ const dayNames={ar:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],he:['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']};
+ const saladText=row=>(row.salads||[]).length?row.salads.map(x=>food(x,'name',lang)).join('، '):t.noSalads;
+ const hoursView=()=>{
+   if(!hours.configured)return null;
+   return <View style={[s.hoursCard,!hours.open&&s.hoursClosed]}>
+     <Text style={s.hoursHeadline}>{hours.open?t.openNow:t.closedNow}</Text>
+     {hours.open&&<Text style={s.body}>{t.closes} {hours.closes}</Text>}
+     {!hours.open&&hours.next&&<Text style={s.body}>{t.opens} {dayNames[lang][hours.next.day]} {hours.next.open}</Text>}
+     <Btn label={t.openingHours+(showHours?' −':' +')} onPress={()=>setShowHours(x=>!x)}/>
+     {showHours&&validWeek(data?.restaurant?.opening_hours)&&data.restaurant.opening_hours.map((d,i)=>
+       <View style={s.hoursLine} key={i}><Text style={s.body}>{dayNames[lang][i]}</Text><Text style={s.body}>{d.closed?t.closedDay:d.open+' – '+d.close+(d.close<d.open?' ('+t.nextDay+')':'')}</Text></View>
+     )}
+   </View>;
+ };
  const external=async url=>{try{await Linking.openURL(url)}catch{Alert.alert(t.error)}};
  const checkout=async()=>{
   if(requestLock.current||!lines.length)return;
