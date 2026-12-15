@@ -8,16 +8,17 @@ async function request(path, body) {
   return response.json();
 }
 export async function menu() {
-  const [restaurant] = await request('restaurants?select=id,name,description,slug,public_phone,logo_url,cover_url&slug=eq.'+SLUG+'&status=eq.approved&is_published=eq.true');
+  const [restaurant] = await request('restaurants?select=id,name,description,slug,public_phone,logo_url,cover_url,opening_hours&slug=eq.'+SLUG+'&status=eq.approved&is_published=eq.true');
   if (!restaurant) throw new Error('Menu unavailable');
   const id=encodeURIComponent(restaurant.id);
-  const [categories,items,pager,loyalty] = await Promise.all([
+  const [categories,items,pager,loyalty,salads] = await Promise.all([
     request('menu_categories?select=id,name_ar,name_he,name_en,sort_order&restaurant_id=eq.'+id+'&is_visible=eq.true&order=sort_order'),
-    request('menu_items?select=id,category_id,name_ar,name_he,name_en,description_ar,description_he,description_en,price_ils,image_url,is_available,bread_choices_enabled,sort_order&restaurant_id=eq.'+id+'&is_visible=eq.true&order=sort_order'),
+    request('menu_items?select=id,category_id,name_ar,name_he,name_en,description_ar,description_he,description_en,price_ils,image_url,is_available,bread_choices_enabled,salad_choices_enabled,sort_order&restaurant_id=eq.'+id+'&is_visible=eq.true&order=sort_order'),
     request('pager_settings?select=enabled&restaurant_id=eq.'+id).catch(()=>[]),
-    request('loyalty_programs?select=enabled&restaurant_id=eq.'+id).catch(()=>[])
+    request('loyalty_programs?select=enabled&restaurant_id=eq.'+id).catch(()=>[]),
+    request('restaurant_salad_options?select=id,name_ar,name_he,name_en,is_available,sort_order&restaurant_id=eq.'+id+'&is_available=eq.true&order=sort_order')
   ]);
-  return {restaurant,categories,items,pager:!!pager[0]?.enabled,loyalty:!!loyalty[0]?.enabled};
+  return {restaurant,categories,items,salads,pager:!!pager[0]?.enabled,loyalty:!!loyalty[0]?.enabled};
 }
 export const rpc=(name,body)=>request('rpc/'+name,body);
 export const food=(item,field,lang)=>item?.[field+'_'+lang]||item?.[field+'_ar']||item?.[field+'_he']||item?.[field+'_en']||'';
