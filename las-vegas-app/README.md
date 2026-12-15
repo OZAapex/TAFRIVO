@@ -1,11 +1,13 @@
 # LAS VEGAS — Native app prototype
-A separate Expo React Native client for the published LAS VEGAS restaurant in TAFRIVO. No changes to the existing site or database. Native menu, live prices, search, saved favorites, bread choice, cart, WhatsApp checkout, and optional Smart Pager tracking. Loyalty opens the existing TAFRIVO club page. No online payments or background push.
+A separate Expo React Native client for the published LAS VEGAS restaurant in TAFRIVO. No changes to the existing site or database. Native menu, live prices, search, favorites, salad and bread customization, editable cart, Israel-local weekly opening hours (including overnight closing), WhatsApp orders and optional Smart Pager tracking. Loyalty opens the existing TAFRIVO club page. No online payments or background push.
 ## Run on your computer
 Use Node 20.19+ (or the SDK-supported newer version). From this directory:
 ```sh
 npm install
 npx expo install --fix
 npx expo-doctor
+node order-utils.test.mjs
+npx expo export --platform ios
 npx expo start
 ```
 Scan with a compatible Expo Go build or use a development build. Commit the generated lockfile after dependency verification.
@@ -13,3 +15,14 @@ Scan with a compatible Expo Go build or use a development build. Commit the gene
 The proposed bundle/package ID is com.ozaapex.lasvegas; confirm with the owner before first submission. Obtain final owner-approved app icon, splash, screenshots, support/privacy URL and store data disclosures. Set up EAS under the restaurant's account, run real-device tests on iOS and Android, then configure signing and store accounts. For Android internal testing: eas build --platform android --profile preview. For store builds: eas build --platform all --profile production. The app currently uses the existing public Supabase publishable key; never add any service-role key. Store submission is not completed.
 ## Acceptance checks
 Load all published categories/items; switch language; verify favorite persistence; compare prices and sold-out items to the website; test wrap/baguette and cart quantities; confirm dine-in requires a table; test pickup with a consenting restaurant owner; ensure WhatsApp message is not treated as sent until user sends it; confirm no Smart Pager creation while disabled; when enabled, verify staff confirmation and native polling; check accessibility and network failure. Do not send a live order without the owner's consent.
+
+
+## iPhone and TestFlight readiness (December 2026)
+- No signed iPhone IPA, App Store submission or TestFlight invitation has been created yet. The Expo code is an app prototype.
+- GitHub Actions now validates the iOS JavaScript bundle; that does not prove the native iOS app is signed or installable.
+- The EAS simulator profile can produce an iOS Simulator-only build. It cannot install on the restaurant owner's iPhone.
+- An authorized Apple Developer Program membership and Expo/EAS account, confirmed bundle ID com.ozaapex.lasvegas, final app icon, privacy disclosures and screenshots are required for the iPhone build.
+- Under the approved accounts run: npm install; npx expo install --check; node order-utils.test.mjs; npx eas-cli login; npx eas-cli build:configure; npx eas-cli build --platform ios --profile production; npx eas-cli submit --platform ios --latest. Use App Store Connect to distribute through TestFlight after processing.
+- Use only the public Supabase publishable key in this repository. Never commit credentials or signing files.
+- Test on a real iPhone: open/closed menu, overnight Saturday shift, sold-out dish, baguette versus wrap, burger toppings, independent salad variants, editing cart without price changes, and WhatsApp checkout. Confirm that a WhatsApp draft does not count as a sent order.
+- If Smart Pager is not enabled by the TAFRIVO super-admin, the app must not create a Smart Pager order.
