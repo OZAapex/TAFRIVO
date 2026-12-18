@@ -77,11 +77,12 @@ assert.equal(admin.hash,'#manage/'+vegasId,'Admin selection routes to LAS VEGAS'
 assert.ok(admin.after.includes('LAS VEGAS'),'Switch loads new restaurant');
 
 const owner=await simulate('owner','#manage/'+steakId);
-assert.equal(owner.before.hash,'#app','Owner cannot access Steak House admin route');
+assert.equal(owner.before.hash,'#manage/'+steakId,'Owner sees account-role explanation instead of silent redirect');
+assert.ok(owner.before.html.includes('switch-admin-account'),'Owner sees sign-out to admin login');
 assert.ok(!owner.before.html.includes('id="admin-restaurant-select"'),'No global switch for ordinary owner');
-assert.ok(!owner.before.html.includes('The Steak House'),'Unpublished Steak House not accessible to owner');
+assert.ok(!owner.before.html.includes('name="price_ils"'),'Owner does not get Steak House edit controls');
 
 const index=fs.readFileSync('index.html','utf8');
-assert.ok(index.includes('app.js?v=20261218-admin-switch1'),'Cache bust for existing sessions');
+assert.ok(index.includes('app.js?v=20261218-login-fix2'),'Cache bust for existing sessions');
 assert.ok(src.includes("state.role!=='super_admin'"),'Super admin role check exists');
 console.log('Admin-only restaurant selection tests passed.');
