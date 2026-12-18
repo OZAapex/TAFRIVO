@@ -164,3 +164,12 @@ html[dir=ltr] .site-language-switch{direction:ltr}
 .restaurant-hours-banner details{width:100%}
 .hours-schedule{min-width:0}
 }
+
+/* Platform owner can quickly switch between managed restaurant dashboards. */
+.tafrivo-admin-switcher{margin:15px 0 24px;border:1px solid #a9d2ba}
+.tafrivo-admin-switcher h2{margin:0 0 5px}
+.tafrivo-admin-switch-controls{margin-top:15px;display:flex;align-items:end;gap:11px;flex-wrap:wrap}
+.tafrivo-admin-switch-controls label{flex-basis:100%;font-size:13px;font-weight:800}
+.tafrivo-admin-switch-controls select{min-width:220px;flex:1;max-width:620px;min-height:48px;padding:11px 14px;border:1px solid #a9c3b3;border-radius:12px;background:var(--panel,#fff);color:var(--ink,#103c2c);font-weight:700;direction:rtl}
+.tafrivo-admin-switch-controls a.btn{min-height:45px}
+@media(max-width:580px){.tafrivo-admin-switch-controls select,.tafrivo-admin-switch-controls a.btn{width:100%;max-width:100%}.tafrivo-admin-switch-controls{align-items:stretch}}
