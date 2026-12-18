@@ -27,3 +27,4 @@ jobs:
         run: |
           node tests/smoke.mjs
           node tests/restaurant-hours.mjs
+          node tests/admin-restaurant-switch.mjs
