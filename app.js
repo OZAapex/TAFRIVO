@@ -86,7 +86,19 @@
         state.user=await authUser();if(!state.user){go('#login');return;}
         const profile=need(await sb.from('account_profiles').select('role').eq('user_id',userId()).maybeSingle());
         state.role=profile?.role||'owner';
-        if(state.role!=='super_admin'){go('#app');return;}
+        if(state.role!=='super_admin'){
+          const wanted=hash.slice('manage/'.length);
+          if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(wanted)){
+            try{sessionStorage.setItem('tafrivo-admin-intended-menu',JSON.stringify({id:wanted,at:Date.now()}));}catch{}
+          }
+          root.innerHTML=`${nav()}<main class="wrap section" style="max-width:680px"><section class="panel">
+            <h2>🔐 الدخول بحساب مدير TAFRIVO</h2>
+            <p>إنت مسجّل الدخول بحساب <strong>${e(state.user?.email||'')}</strong> وصلاحيته <strong>صاحب مطعم</strong>، مش مدير الموقع العام.</p>
+            <p>عشان تدير The Steak House أو تبدّل بين المطاعم، ادخل بحساب <strong>Super Admin</strong>.</p>
+            <div class="actions"><button class="btn gold" type="button" data-act="switch-admin-account">تسجيل خروج والدخول بحساب المدير</button><a class="btn outline" href="#app">الرجوع لحساب المطعم</a></div>
+            </section></main>${footer()}`;
+          return;
+        }
         const id=hash.slice('manage/'.length);
         if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){go('#app');return;}
         state.restaurant={id};state.tab='items';state.itemEdit=null;
@@ -481,7 +493,17 @@ function renderAdminLeads(){
        if(target)target.innerHTML='<div class="banner">✅ '+e(textLang('تم تسجيل الطلب. لتأكيده اضغط الزر وأرسل الرسالة من نفس رقمك على واتساب المطعم.','בקשת ההרשמה נקלטה. שלחו הודעת אישור ממספרכם בוואטסאפ של המסעדה.','Request saved. Confirm by sending a message from your own number to the restaurant on WhatsApp.'))+'</div><a class="btn gold" href="'+e(link)+'" target="_blank" rel="noopener noreferrer" style="margin:8px 0">'+e(textLang('فتح واتساب لتأكيد الاشتراك','פתיחת וואטסאפ לאישור','Open WhatsApp to confirm'))+'</a>';
        form.reset();return;
      }
-    if(type==='login'){need(await sb.auth.signInWithPassword({email:g('email'),password:g('password')}));clearNotice();go(window.TAFRIVO_PAGER?.resumeAfterLogin?.()||'#app');return;}
+    if(type==='login'){
+  need(await sb.auth.signInWithPassword({email:g('email'),password:g('password')}));
+  clearNotice();
+  let intended=null;
+  try{
+    const saved=JSON.parse(sessionStorage.getItem('tafrivo-admin-intended-menu')||'null');
+    sessionStorage.removeItem('tafrivo-admin-intended-menu');
+    if(saved?.id&&/^[0-9a-f-]{36}$/i.test(saved.id)&&Date.now()-saved.at<600000)intended=saved.id;
+  }catch{}
+  go(window.TAFRIVO_PAGER?.resumeAfterLogin?.()||(intended?'#manage/'+intended:'#app'));return;
+}
     if(type==='forgot-password'){need(await sb.auth.resetPasswordForEmail(g('email'),{redirectTo:location.origin+location.pathname}));flash('إذا البريد مسجّل، رح يصلك رابط الاستعادة على الإيميل.');return;}
     if(type==='reset-password'){if(!state.recoveryReady)throw Error('افتح رابط الاستعادة الجديد من إيميلك أولًا.');if(g('password').length<12)throw Error('كلمة المرور الجديدة لازم تكون 12 حرفًا أو أكثر.');need(await sb.auth.updateUser({password:g('password')}));state.recoveryReady=false;await sb.auth.signOut();alert('تم تغيير كلمة المرور. سجّل دخولك بكلمة المرور الجديدة.');go('#login');return;}
     if(type==='signup'){
@@ -520,6 +542,11 @@ function renderAdminLeads(){
     if(act==='ui-lang'){if(!['ar','he','en'].includes(id))return;state.lang=id;try{localStorage.setItem('tafrivo-lang',id)}catch{}document.documentElement.lang=id;document.documentElement.dir=id==='en'?'ltr':'rtl';clearNotice();route();return;}
     if(act==='show-features'){if(location.hash!==''&&location.hash!=='#')go('#');setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}),90);return;}
     if(act==='signout'){await sb.auth.signOut();state.user=null;state.restaurant=null;state.menu=null;state.cart={};go('#');return;}
+    if(act==='switch-admin-account'){
+      try{await sb.auth.signOut();state.user=null;state.restaurant=null;state.role='owner';go('#login');}
+      catch(err){alert('تعذر تبديل الحساب: '+errText(err));}
+      return;
+    }
 
     if(act==='preview-whatsapp-campaign'){
       if(state.tab!=='marketing'||!state.restaurant)return;
