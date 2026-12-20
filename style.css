@@ -209,3 +209,31 @@ html[dir=ltr] .site-language-switch{direction:ltr}
 @media(min-width:760px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.category-card{border-radius:25px}.category-card-name{inset-inline:18px;bottom:18px}.category-card-arrow{width:40px;height:40px;inset-block-start:16px;inset-inline-end:16px}}
 @media(max-width:425px){.category-menu-main{padding-inline:14px;margin-top:20px}.category-card{border-radius:17px}.category-card-name{inset-inline:11px;bottom:12px}.category-card-arrow{width:30px;height:30px;font-size:18px;inset-block-start:10px;inset-inline-end:10px}.category-grid{gap:10px}}
 @media(prefers-reduced-motion:reduce){.category-card{transition:none}.category-card:hover,.category-card:active{transform:none}}
+
+/* Gentle menu motion; only play entrance animations when changing views. */
+@keyframes tafrivo-view-in{from{opacity:.5;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tafrivo-cart-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes tafrivo-cart-update{0%,100%{transform:translateX(-50%) scale(1)}40%{transform:translateX(-50%) scale(1.025)}}
+@keyframes tafrivo-item-added{0%,100%{border-color:var(--border);box-shadow:0 0 0 0 #a88b4900}36%{border-color:#caab64;box-shadow:0 0 0 3px #d8b66c32}}
+@keyframes tafrivo-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes tafrivo-dialog-in{from{opacity:.6;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.menu-motion-enter .category-section-title,.menu-motion-enter .category-detail-head,.cart-summary--enter{animation:tafrivo-view-in .25s cubic-bezier(.22,.68,.35,1) backwards}
+.menu-motion-enter .category-card,.menu-motion-enter .itemcard{animation:tafrivo-view-in .25s cubic-bezier(.22,.68,.35,1) backwards}
+.menu-motion-enter .category-card:nth-child(2),.menu-motion-enter .itemcard:nth-of-type(2){animation-delay:25ms}
+.menu-motion-enter .category-card:nth-child(3),.menu-motion-enter .itemcard:nth-of-type(3){animation-delay:50ms}
+.menu-motion-enter .category-card:nth-child(4),.menu-motion-enter .itemcard:nth-of-type(4){animation-delay:75ms}
+.menu-motion-enter .category-card:nth-child(5),.menu-motion-enter .itemcard:nth-of-type(5){animation-delay:100ms}
+.menu-motion-enter .category-card:nth-child(6),.menu-motion-enter .itemcard:nth-of-type(6){animation-delay:125ms}
+.menu-motion-enter .category-card:nth-child(n+7),.menu-motion-enter .itemcard:nth-of-type(n+7){animation-delay:150ms}
+.category-menu-main .itemcard--added{animation:tafrivo-item-added .46s ease-out backwards}
+.cartbar--enter{animation:tafrivo-cart-in .28s cubic-bezier(.16,1,.3,1) backwards}
+.cartbar--updated{animation:tafrivo-cart-update .34s ease-out backwards}
+.choice-overlay--enter{animation:tafrivo-overlay-in .18s ease-out backwards}
+.choice-overlay--enter .choice-modal{animation:tafrivo-dialog-in .24s cubic-bezier(.16,1,.3,1) backwards}
+.category-back,.category-menu-main .itemcard .btn,.cartbar button,.choice-modal button{transition:transform .15s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+.category-back:active,.category-menu-main .itemcard .btn:not(:disabled):active,.cartbar button:active,.choice-modal button:not(:disabled):active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){
+  .menu-motion-enter .category-section-title,.menu-motion-enter .category-detail-head,.menu-motion-enter .category-card,.menu-motion-enter .itemcard,.cart-summary--enter,.category-menu-main .itemcard--added,.cartbar--enter,.cartbar--updated,.choice-overlay--enter,.choice-overlay--enter .choice-modal{animation:none!important}
+  .category-back,.category-menu-main .itemcard .btn,.cartbar button,.choice-modal button{transition:none!important}
+  .category-back:active,.category-menu-main .itemcard .btn:not(:disabled):active,.cartbar button:active,.choice-modal button:not(:disabled):active{transform:none}
+}

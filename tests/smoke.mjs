@@ -114,6 +114,13 @@ const cart=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-men
 assert.ok(cart.includes('برغر')&&cart.includes('ليموناضة')&&cart.includes('60'),'Cart retains dishes across category navigation and totals correctly');
 const back=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-menu-category','cat-1'],['cartadd','item-1'],['menu-categories']]});
 assert.ok(back.includes('category-grid')&&back.includes('cartbar'),'Return to categories preserves the cart');
+assert.ok(menu.includes('menu-motion-enter')&&detail.includes('menu-motion-enter'),'Motion applies on entering categories');
+const firstAdd=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-menu-category','cat-1'],['cartadd','item-1']]});
+assert.ok(firstAdd.includes('itemcard--added')&&firstAdd.includes('cartbar--enter')&&!firstAdd.includes('menu-motion-enter'),'First add animates only the item and cart');
+const secondAdd=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-menu-category','cat-1'],['cartadd','item-1'],['cartadd','item-1']]});
+assert.ok(secondAdd.includes('cartbar--updated')&&!secondAdd.includes('menu-motion-enter'),'Subsequent adds pulse cart without page reanimation');
+assert.ok(cart.includes('cart-summary--enter'),'Review order animates on view entry');
+assert.ok(read('style.css').includes('@media(prefers-reduced-motion:reduce)')&&read('style.css').includes('animation:none!important'),'Reduced motion respected');
 const editCat=await render({hash:'#app',signedIn:true,ownerMulti:true,actions:[['tab','categories'],['category-edit','cat-2']]});
 assert.ok(editCat.includes('name="category_image_file"')&&editCat.includes('name="remove_category_image"'),'Owner can upload or reset category image');
 assert.ok(menu.includes('data-form="whatsapp-optin"') && menu.includes('marketing_consent') && menu.includes('customer_whatsapp_phone'), 'Published menu must offer explicit WhatsApp opt-in');
