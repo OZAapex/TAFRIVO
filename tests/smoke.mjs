@@ -44,14 +44,15 @@ assert.ok(read('pitch.html').includes('pitch-join-qr')&&read('pitch.js').include
 for(const file of ['emails/confirm-signup.html','emails/reset-password.html']) { assert.ok(read(file).includes('{{ .ConfirmationURL }}'), 'Missing confirmation variable: '+file); assert.ok(read(file).includes('TAFRIVO'), 'Missing brand: '+file); }
 assert.ok(read('SMTP-SETUP-AR.md').includes('smtp-relay.brevo.com'), 'SMTP setup guide missing');
 
-async function render({hash='',open=false,admin=false,menu=false,signedIn=false,ownerMulti=false}={}){
+async function render({hash='',open=false,admin=false,menu=false,signedIn=false,ownerMulti=false,actions=[]}={}){
+  const handlers={};
   const root={innerHTML:'',addEventListener(){}};
   const restaurant={id:'9ca7fb58-d71b-4f6e-9f36-5b66206cc4bb',slug:'tafrivo-demo',name:'مطعم اختبار',description:'تجربة',public_phone:'0521234567',logo_url:null,cover_url:null};
   const ownerRestaurants=ownerMulti?[
     {id:'fd8a16d4-9b31-408e-af22-2073a3c102a3',name:'1Test',slug:'test1',status:'rejected',is_published:false,created_at:'2026-11-17T05:47:31Z'},
     {id:'4b474d4e-d709-4f53-a7c4-ad95feec63b9',name:'LAS VEGAS',slug:'las-vegas',status:'approved',is_published:true,created_at:'2026-11-16T13:54:16Z'}
   ]:[];
-  const tables={site_settings:{registration_open:open},account_profiles:{role:admin?'super_admin':'owner'},restaurants:ownerMulti?ownerRestaurants:menu?restaurant:[],restaurant_applications:[],restaurant_subscriptions:[],billing_plans:[],billing_payments:[],contact_messages:[],menu_categories:[{id:'cat-1',name_ar:'الوجبات',is_visible:true}],menu_items:[{id:'item-1',category_id:'cat-1',name_ar:'برغر',price_ils:48,is_visible:true,is_available:true}]};
+  const tables={site_settings:{registration_open:open},account_profiles:{role:admin?'super_admin':'owner'},restaurants:ownerMulti?ownerRestaurants:menu?restaurant:[],restaurant_applications:[],restaurant_subscriptions:[],billing_plans:[],billing_payments:[],contact_messages:[],menu_categories:[{id:'cat-1',name_ar:'الوجبات',name_he:'מנות',name_en:'Meals',is_visible:true},{id:'cat-2',name_ar:'المشروبات',name_he:'משקאות',name_en:'Drinks',is_visible:true,image_url:'https://example.com/custom.webp'}],menu_items:[{id:'item-1',category_id:'cat-1',name_ar:'برغر',price_ils:48,is_visible:true,is_available:true,image_url:'https://example.com/burger.webp'},{id:'item-2',category_id:'cat-2',name_ar:'ليموناضة',price_ils:12,is_visible:true,is_available:true,image_url:'https://example.com/lemon.webp'}]};
   const query=table=>{
     const q={
       select(){return q;},eq(){return q;},order(){return q;},gte(){return q;},lt(){return q;},limit(){return q;},range(){return q;},ilike(){return q;},
@@ -65,13 +66,14 @@ async function render({hash='',open=false,admin=false,menu=false,signedIn=false,
   const sb={from:query,auth:{getUser:async()=>({data:{user:mockUser},error:null}),getSession:async()=>({data:{session:mockUser?{user:mockUser}:null}}),onAuthStateChange(){}}};
   const context={
     window:{supabase:{createClient:()=>sb},TAFRIVO_CONFIG:{SUPABASE_URL:'mock',SUPABASE_PUBLISHABLE_KEY:'mock'},addEventListener(){}},
-    document:{getElementById:()=>root,addEventListener(){}},
+    document:{getElementById:()=>root,addEventListener(name,fn){handlers[name]=fn}},
     location:{hash,origin:'https://ozaapex.github.io',pathname:'/TAFRIVO/'},
     navigator:{},crypto:{randomUUID:()=> 'mock-uuid'},
     console,confirm:()=>true,alert(){},prompt(){}
   };
   vm.runInNewContext(source,context,{timeout:2500,filename:'app.js'});
   for(let i=0;i<36;i++)await Promise.resolve();
+  for(const [act,id] of actions){handlers.click({target:{closest:()=>({dataset:{act,id}})},preventDefault(){}});for(let i=0;i<36;i++)await Promise.resolve();}
   return root.innerHTML;
 }
 const closed=await render();
@@ -103,7 +105,17 @@ assert.ok(dashboard.includes('طلبات انضمام المطاعم'),'Restaura
 assert.ok(dashboard.includes('lead-search')&&dashboard.includes('leads-export'),'Lead search and CSV export missing');
 
 const menu=await render({hash:'#menu/tafrivo-demo',menu:true});
-assert.ok(menu.includes('برغر')&&menu.includes('48'),'Public menu rendering broken');
+assert.ok(menu.includes('category-grid')&&menu.includes('الوجبات')&&menu.includes('المشروبات'),'Public menu must show visual categories first');
+assert.ok(!menu.includes('menu-sticky')&&!menu.includes('data-act="cartadd"'),'Category overview must not display all dishes');
+assert.ok(menu.includes('https://example.com/burger.webp')&&menu.includes('https://example.com/custom.webp')&&!menu.includes('https://example.com/lemon.webp'),'Use real category upload before representative dish image');
+const detail=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-menu-category','cat-1']]});
+assert.ok(detail.includes('برغر')&&detail.includes('48')&&!detail.includes('ليموناضة')&&detail.includes('data-act="menu-categories"'),'Category selection must reveal only its own dishes and return button');
+const cart=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-menu-category','cat-1'],['cartadd','item-1'],['menu-categories'],['open-menu-category','cat-2'],['cartadd','item-2'],['cartview']]});
+assert.ok(cart.includes('برغر')&&cart.includes('ليموناضة')&&cart.includes('60'),'Cart retains dishes across category navigation and totals correctly');
+const back=await render({hash:'#menu/tafrivo-demo',menu:true,actions:[['open-menu-category','cat-1'],['cartadd','item-1'],['menu-categories']]});
+assert.ok(back.includes('category-grid')&&back.includes('cartbar'),'Return to categories preserves the cart');
+const editCat=await render({hash:'#app',signedIn:true,ownerMulti:true,actions:[['tab','categories'],['category-edit','cat-2']]});
+assert.ok(editCat.includes('name="category_image_file"')&&editCat.includes('name="remove_category_image"'),'Owner can upload or reset category image');
 assert.ok(menu.includes('data-form="whatsapp-optin"') && menu.includes('marketing_consent') && menu.includes('customer_whatsapp_phone'), 'Published menu must offer explicit WhatsApp opt-in');
 assert.ok(!menu.includes('data-act="whatsapp-send-offer"'), 'Public menu must never reveal marketing sender controls');
 console.log('TAFRIVO smoke checks: account sessions, recovery URL, public languages, onboarding, static files, security PASSED');

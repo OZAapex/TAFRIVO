@@ -173,3 +173,39 @@ html[dir=ltr] .site-language-switch{direction:ltr}
 .tafrivo-admin-switch-controls select{min-width:220px;flex:1;max-width:620px;min-height:48px;padding:11px 14px;border:1px solid #a9c3b3;border-radius:12px;background:var(--panel,#fff);color:var(--ink,#103c2c);font-weight:700;direction:rtl}
 .tafrivo-admin-switch-controls a.btn{min-height:45px}
 @media(max-width:580px){.tafrivo-admin-switch-controls select,.tafrivo-admin-switch-controls a.btn{width:100%;max-width:100%}.tafrivo-admin-switch-controls{align-items:stretch}}
+
+/* TAFRIVO visual category navigation */
+.category-menu-main{max-width:960px;margin:24px auto;padding-inline:20px}
+.menu-categories,.menu-category-detail{scroll-margin-top:18px;outline:none}
+.category-section-title{font-size:clamp(19px,3vw,25px);line-height:1.3;font-weight:900;margin:0 0 16px;color:var(--ink,#14392e)}
+.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.category-card{position:relative;isolation:isolate;display:block;width:100%;aspect-ratio:1;overflow:hidden;border:1px solid #d8c59e;border-radius:22px;background:#153b2e;color:#fff;cursor:pointer;text-align:start;padding:0;box-shadow:0 4px 14px #102e2514;transition:transform .18s ease,box-shadow .18s ease}
+.category-card:hover{transform:translateY(-2px);box-shadow:0 9px 24px #102e2529}
+.category-card:active{transform:scale(.98)}
+.category-card:focus-visible,.category-back:focus-visible{outline:3px solid #ba8b36;outline-offset:3px}
+.category-photo{position:absolute;inset:0;display:block;overflow:hidden;background-color:#2e4b3c;background-image:url('assets/category-photos.webp');background-size:300% 300%;background-repeat:no-repeat;background-position:0 0}
+.category-photo--grill{background-position:0 0}
+.category-photo--general{background-image:linear-gradient(145deg,#204c39,#102b21);background-size:cover}
+.category-photo--salad{background-position:50% 0}
+.category-photo--sides{background-position:100% 0}
+.category-photo--steak{background-position:0 50%}
+.category-photo--drinks{background-position:50% 50%}
+.category-photo--coffee{background-position:100% 50%}
+.category-photo--dessert{background-position:0 100%}
+.category-photo--burger{background-position:50% 100%}
+.category-photo--wrap{background-position:100% 100%}
+.category-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.category-card-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,23,17,.1) 20%,rgba(8,23,17,.12) 42%,rgba(8,23,17,.86) 100%)}
+.category-card-arrow{position:absolute;inset-block-start:12px;inset-inline-end:12px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e1b96b;color:#17392c;font-size:21px;line-height:1;font-weight:700}
+.category-card-name{position:absolute;inset-inline:14px;bottom:14px;color:#fff;line-height:1.25;font-weight:900;font-size:clamp(16px,2.4vw,23px);overflow-wrap:anywhere;text-shadow:0 2px 5px #0009}
+.category-detail-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 15px}
+.category-detail-head .menu-cat{margin:0;flex:1;min-width:0;font-size:clamp(19px,4vw,25px);overflow-wrap:anywhere}
+.category-back{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:1px solid #cebb8b;border-radius:13px;color:#164330;background:#fffdf8;font-weight:800;cursor:pointer;font-size:13px}
+.category-owner-preview,.category-owner-thumb{position:relative;overflow:hidden;border-radius:12px;aspect-ratio:1;border:1px solid #d9cba9;flex:none}
+.category-owner-preview{width:min(144px,100%);margin:8px 0}
+.category-owner-thumb{width:54px}
+.category-owner-info{display:flex;align-items:center;gap:10px;min-width:0}
+.category-owner-info>div:last-child{min-width:0}
+@media(min-width:760px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.category-card{border-radius:25px}.category-card-name{inset-inline:18px;bottom:18px}.category-card-arrow{width:40px;height:40px;inset-block-start:16px;inset-inline-end:16px}}
+@media(max-width:425px){.category-menu-main{padding-inline:14px;margin-top:20px}.category-card{border-radius:17px}.category-card-name{inset-inline:11px;bottom:12px}.category-card-arrow{width:30px;height:30px;font-size:18px;inset-block-start:10px;inset-inline-end:10px}.category-grid{gap:10px}}
+@media(prefers-reduced-motion:reduce){.category-card{transition:none}.category-card:hover,.category-card:active{transform:none}}

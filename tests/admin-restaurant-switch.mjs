@@ -83,6 +83,6 @@ assert.ok(!owner.before.html.includes('id="admin-restaurant-select"'),'No global
 assert.ok(!owner.before.html.includes('name="price_ils"'),'Owner does not get Steak House edit controls');
 
 const index=fs.readFileSync('index.html','utf8');
-assert.ok(index.includes('app.js?v=20261218-login-fix2'),'Cache bust for existing sessions');
+assert.ok(index.includes('app.js?v=20261220-category-grid1'),'Cache bust for existing sessions');
 assert.ok(src.includes("state.role!=='super_admin'"),'Super admin role check exists');
 console.log('Admin-only restaurant selection tests passed.');
