@@ -16,7 +16,7 @@ for name in preferred:
 raise SystemExit("No suitable Dynamic Island iPhone simulator installed")')"
 xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
-xcrun simctl status_bar "$DEVICE" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+xcrun simctl status_bar "$DEVICE" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 xcrun simctl install "$DEVICE" "$APP_PATH"
 for lang in ar he en; do
   mkdir -p "$OUT/$lang"
