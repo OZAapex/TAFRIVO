@@ -7,7 +7,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "check": "expo-doctor"
+    "check": "expo-doctor",
+    "test": "node order-utils.test.mjs",
+    "validate:ios": "expo export --platform ios --output-dir dist-ios"
   },
   "dependencies": {
     "expo": "~56.0.0",

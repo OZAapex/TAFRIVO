@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cartKey,parseCartKey,cartRows,selectionsValid,mergeCartVariant,openingStatus,validWeek} from './order-utils.mjs';
+import {cartKey,parseCartKey,cartRows,selectionsValid,mergeCartVariant,openingStatus,validWeek,reconcileCart,fitsPager} from './order-utils.mjs';
 
 const saladA={id:'a',name_ar:'حمص',is_available:true};
 const saladB={id:'b',name_ar:'مخلل',is_available:true};
@@ -38,3 +38,20 @@ for(const [date,expected,desc] of [
   assert.equal(openingStatus(schedules,new Date(date)).open,expected,desc);
 }
 console.log('LAS VEGAS native business rules: all tests passed');
+
+// Release regressions: menu changes require user review; stale sides are removed,
+// but updated prices keep quantities. Never lose quantity during a merge.
+const oldMenu={items:[dish,wraps],salads:[saladA,saladB]};
+assert.deepEqual(reconcileCart(cart,oldMenu,oldMenu),{cart,changed:false});
+assert.deepEqual(reconcileCart(cart,oldMenu,{...oldMenu,items:[{...dish,price_ils:45},wraps]}),{cart,changed:true});
+assert.deepEqual(reconcileCart(cart,oldMenu,{...oldMenu,salads:[saladB]}),{cart:{'dish||b':1},changed:true});
+assert.deepEqual(reconcileCart(cart,oldMenu,{...oldMenu,items:[wraps]}),{cart:{},changed:true});
+assert.deepEqual(reconcileCart(cart,oldMenu,{...oldMenu,items:[{...dish,is_available:false},wraps]}),{cart:{},changed:true});
+assert.deepEqual(mergeCartVariant({a:90,b:10},'a','b'),{a:90,b:10});
+assert.ok(fitsPager(rows));
+assert.equal(fitsPager([{...rows[0],q:21}]),false);
+assert.equal(fitsPager(Array.from({length:13},()=>rows[0])),false);
+assert.equal(fitsPager(Array.from({length:3},()=>({...rows[0],q:15}))),false);
+assert.equal(fitsPager([{...rows[0],q:20,item:{...dish,price_ils:151}}]),false);
+assert.equal(fitsPager([{...rows[0],q:20,item:{...dish,price_ils:150}}]),true);
+console.log('Release regression tests passed');

@@ -7,13 +7,17 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.ozaapex.lasvegas",
-      "supportsTablet": true
+      "supportsTablet": false,
+      "buildNumber": "1"
     },
     "android": {
-      "package": "com.ozaapex.lasvegas"
+      "package": "com.ozaapex.lasvegas",
+      "versionCode": 1
     },
     "plugins": [
       "expo-secure-store"
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "description": "LAS VEGAS restaurant menu, meal customization and order tracking powered by TAFRIVO."
   }
 }

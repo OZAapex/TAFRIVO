@@ -26,3 +26,10 @@ Load all published categories/items; switch language; verify favorite persistenc
 - Use only the public Supabase publishable key in this repository. Never commit credentials or signing files.
 - Test on a real iPhone: open/closed menu, overnight Saturday shift, sold-out dish, baguette versus wrap, burger toppings, independent salad variants, editing cart without price changes, and WhatsApp checkout. Confirm that a WhatsApp draft does not count as a sent order.
 - If Smart Pager is not enabled by the TAFRIVO super-admin, the app must not create a Smart Pager order.
+
+## Release candidate 1.0.0 (2026-12-23)
+- Added a provisional 1024×1024 LAS VEGAS wordmark app icon in black and gold; the restaurant owner must approve or replace it before store submission. The app targets iPhone (not an iPad-specific release).
+- Added persisted language selection, the existing TAFRIVO privacy and support pages, stronger cart reconciliation, quantity and Smart Pager limit checks, and an optional WhatsApp-ready notification consent field. No new backend permissions, payments or activation settings were changed.
+- The existing preview at https://ozaapex.github.io/TAFRIVO/las-vegas-preview/ is a safe browser demonstration, not the new native binary; it deliberately does not send real orders.
+- Pinned npm dependencies with `package-lock.json`; use `npm ci`. Tests cover stale prices, invalid variants/removals, quantity preservation and pager limits. Native iOS simulator compilation is included in GitHub Actions; its unsigned `.app` cannot run on a physical iPhone. The actual device build and store submission remain gated on authorized Apple Developer access and Expo/EAS setup.
+- Current public menu was checked without making a real order. Smart Pager and Loyalty were disabled by existing restaurant configuration at the time of testing, so their live order/notification flow still needs owner-authorized acceptance testing after activation.

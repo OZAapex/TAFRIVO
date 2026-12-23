@@ -1,5 +1,7 @@
 // Shared, dependency-free order and local opening-hour rules. Expo Metro supports .mjs.
 export const MAX_SALADS = 8;
+export const MAX_QUANTITY = 99;
+export const PAGER_LIMITS = {lines:12, perLine:20, totalQuantity:40, totalILS:3000};
 const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const TIME_RE=/^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
@@ -16,15 +18,19 @@ export function cartRows(cart,items,saladOptions) {
     const {id,bread,saladIds}=parseCartKey(key);
     const item=(items||[]).find(x=>x.id===id);
     const qty=Number(quantity);
-    if(!item||!Number.isFinite(qty)||qty<=0)return [];
+    if(!item||!Number.isInteger(qty)||qty<=0||qty>MAX_QUANTITY)return [];
     const salads=saladIds.map(k=>(saladOptions||[]).find(x=>x.id===k)).filter(Boolean);
     return [{key,item,option:bread,saladIds,salads,q:qty}];
   });
 }
 export function selectionsValid(row,item,saladOptions) {
-  if(!item||!item.is_available||Number(item.price_ils)!==Number(row.item.price_ils)
-    ||!!item.bread_choices_enabled!==!!row.item.bread_choices_enabled
-    ||!!item.salad_choices_enabled!==!!row.item.salad_choices_enabled)return false;
+  return !!item&&Number(item.price_ils)===Number(row.item.price_ils)
+    &&!!item.bread_choices_enabled===!!row.item.bread_choices_enabled
+    &&!!item.salad_choices_enabled===!!row.item.salad_choices_enabled
+    &&variantValid(row,item,saladOptions);
+}
+function variantValid(row,item,saladOptions) {
+  if(!item||!item.is_available||!Number.isFinite(Number(item.price_ils))||Number(item.price_ils)<0)return false;
   if(item.bread_choices_enabled&&!['wrap','baguette'].includes(row.option))return false;
   if(!item.bread_choices_enabled&&row.option)return false;
   if(!item.salad_choices_enabled&&row.saladIds.length)return false;
@@ -34,9 +40,24 @@ export function selectionsValid(row,item,saladOptions) {
 export function mergeCartVariant(cart,oldKey,updatedKey) {
   const next={...cart},qty=Number(next[oldKey]||0);
   if(!qty||oldKey===updatedKey)return next;
+  const combined=Number(next[updatedKey]||0)+qty;
+  if(combined>MAX_QUANTITY)return next; // never discard quantities silently
   delete next[oldKey];
-  next[updatedKey]=Number(next[updatedKey]||0)+qty;
+  next[updatedKey]=combined;
   return next;
+}
+export function reconcileCart(cart,previousMenu,freshMenu) {
+  const previousRows=cartRows(cart,previousMenu?.items,previousMenu?.salads);
+  const freshRows=cartRows(cart,freshMenu?.items,freshMenu?.salads);
+  const kept=freshRows.filter(row=>variantValid(row,row.item,freshMenu?.salads));
+  const next=Object.fromEntries(kept.map(row=>[row.key,row.q]));
+  const changed=Object.keys(cart||{}).length!==kept.length || previousRows.some(row=>!selectionsValid(row,freshMenu?.items?.find(item=>item.id===row.item.id),freshMenu?.salads));
+  return {cart:next,changed};
+}
+export function fitsPager(rows) {
+  return rows.length>0 && rows.length<=PAGER_LIMITS.lines && rows.every(row=>Number.isInteger(row.q)&&row.q>0&&row.q<=PAGER_LIMITS.perLine)
+    && rows.reduce((sum,row)=>sum+row.q,0)<=PAGER_LIMITS.totalQuantity
+    && rows.reduce((sum,row)=>sum+row.q*Number(row.item.price_ils),0)<=PAGER_LIMITS.totalILS;
 }
 export function validWeek(week) {
   return Array.isArray(week)&&week.length===7&&week.every(day=>

@@ -27,10 +27,42 @@ jobs:
       - name: Test menu, salads, cart and business hours
         run: node order-utils.test.mjs
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Validate Expo package compatibility
         run: npx expo install --check
       - name: Bundle production JavaScript for iOS
         run: npx expo export --platform ios --output-dir /tmp/las-vegas-ios-bundle
       - name: Check iOS app configuration
         run: npx expo config --json > /tmp/las-vegas-ios-config.json
+  ios-simulator:
+    name: Native iOS simulator build (unsigned)
+    runs-on: macos-latest
+    needs: ios-bundle
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: las-vegas-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: las-vegas-app/package-lock.json
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install iOS pods
+        run: pod install --project-directory=ios
+      - name: Compile unsigned simulator app
+        run: |
+          xcodebuild -workspace ios/LASVEGAS.xcworkspace -scheme LASVEGAS -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/lv-build" CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: ditto -c -k --keepParent "$RUNNER_TEMP/lv-build/Build/Products/Release-iphonesimulator/LASVEGAS.app" "$RUNNER_TEMP/LAS-VEGAS-iOS-Simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LAS-VEGAS-iOS-Simulator
+          path: ${{ runner.temp }}/LAS-VEGAS-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
