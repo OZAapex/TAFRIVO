@@ -14,11 +14,14 @@ en:{menu:'Menu',fav:'Favorites',cart:'Cart',club:'Loyalty club',search:'Find you
 Object.assign(copy.ar,{privacy:'الخصوصية',support:'تواصل معنا',readyOpt:'أخبرني على واتساب عندما يجهز الطلب (اختياري)',readyNumber:'رقم واتساب الخاص بك',readyPrivacy:'يُستخدم رقمك فقط لإبلاغك بجاهزية هذا الطلب، وليس للتسويق. الإرسال يتم بواسطة المطعم.',invalidNumber:'أدخل رقم واتساب صالحاً أو ألغِ اختيار الإشعار.',pagerLimit:'الطلب كبير لنظام المتابعة: حتى 12 صنفاً مختلفاً، 20 من كل صنف، 40 قطعة و₪3000 إجمالاً.',quantityLimit:'الحد الأقصى 99 للوجبة الواحدة.',draftWaiting:'إذا لم ترسل الرسالة بعد، أرسلها على واتساب ثم انتظر تأكيد المطعم.'});
 Object.assign(copy.he,{privacy:'פרטיות',support:'יצירת קשר',readyOpt:'עדכנו אותי בוואטסאפ כשההזמנה מוכנה (רשות)',readyNumber:'מספר הוואטסאפ שלכם',readyPrivacy:'המספר משמש רק לעדכון על מוכנות ההזמנה, ולא לשיווק. ההודעה נשלחת על ידי המסעדה.',invalidNumber:'הזינו מספר וואטסאפ תקין או בטלו את העדכון.',pagerLimit:'ההזמנה גדולה מדי למעקב: עד 12 סוגי פריטים, 20 מכל סוג, 40 פריטים ו-₪3000 בסך הכול.',quantityLimit:'עד 99 יחידות למנה.',draftWaiting:'אם עדיין לא שלחתם את ההודעה, שלחו אותה בוואטסאפ והמתינו לאישור המסעדה.'});
 Object.assign(copy.en,{privacy:'Privacy',support:'Contact us',readyOpt:'Notify me via WhatsApp when ready (optional)',readyNumber:'Your WhatsApp number',readyPrivacy:'Your number is used only for this order’s ready update, not marketing. The restaurant sends the message.',invalidNumber:'Enter a valid WhatsApp number or turn off the notification.',pagerLimit:'Order exceeds tracking limits: 12 variants, 20 per variant, 40 items and ₪3000 total.',quantityLimit:'Maximum 99 per meal.',draftWaiting:'If you have not sent your message yet, send it in WhatsApp and wait for the restaurant to confirm.'});
+Object.assign(copy.ar,{clearLocal:'حذف بيانات التطبيق',clearLocalTitle:'حذف البيانات المحلية؟',clearLocalMessage:'سيتم حذف المفضلة واللغة والسلة ومرجع التتبع من جهازك فقط. لن يتم حذف طلبات سبق إرسالها للمطعم.',clearLocalDone:'تم حذف البيانات المحلية',remove:'حذف'});
+Object.assign(copy.he,{clearLocal:'מחיקת נתוני האפליקציה',clearLocalTitle:'למחוק נתונים מקומיים?',clearLocalMessage:'המועדפים, השפה, הסל ומזהה המעקב יימחקו מהמכשיר בלבד. הזמנות שנשלחו למסעדה לא יימחקו.',clearLocalDone:'הנתונים המקומיים נמחקו',remove:'מחיקה'});
+Object.assign(copy.en,{clearLocal:'Clear app data',clearLocalTitle:'Clear local data?',clearLocalMessage:'Favorites, language, cart and tracking details will be removed from this device only. Orders already sent to the restaurant will not be deleted.',clearLocalDone:'Local data cleared',remove:'Delete'});
 const gold='#e8bd69', bg='#101012', panel='#1d1d20', muted='#aaa6a0';
-function Btn({label,onPress,active=false,disabled=false}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.btn,active&&s.gold,disabled&&{opacity:.45}]}><Text style={[s.btnText,active&&{color:bg}]}>{label}</Text></Pressable>}
+function Btn({label,onPress,active=false,disabled=false,testID}){return <Pressable testID={testID} accessibilityRole="button" accessibilityState={{selected:active,disabled}} disabled={disabled} onPress={onPress} style={[s.btn,active&&s.gold,disabled&&{opacity:.45}]}><Text style={[s.btnText,active&&{color:bg}]}>{label}</Text></Pressable>}
 function Screen(){
  const [lang,setLang]=useState('ar'),[data,setData]=useState(null),[error,setError]=useState(false),[loading,setLoading]=useState(true),[page,setPage]=useState('menu'),[cat,setCat]=useState('all'),[query,setQuery]=useState(''),[favorites,setFavorites]=useState([]),[cart,setCart]=useState({}),[kind,setKind]=useState(''),[table,setTable]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[track,setTrack]=useState(null),[status,setStatus]=useState('unknown'),[customize,setCustomize]=useState(null),[showHours,setShowHours]=useState(false),[clock,setClock]=useState(new Date()),[readyConsent,setReadyConsent]=useState(false),[readyNumber,setReadyNumber]=useState('');
- const requestLock=useRef(false), draft=useRef(null);
+ const requestLock=useRef(false), draft=useRef(null), scrollRef=useRef(null);
  const t=copy[lang],rtl=lang!=='en',align={textAlign:rtl?'right':'left'};
  const load=async()=>{if(requestLock.current)return;setLoading(true);setError(false);try{const fresh=await menu(),checked=reconcileCart(cart,data,fresh);setData(fresh);setCart(checked.cart);if(checked.changed){draft.current=null;Alert.alert(t.changed)}}catch{setError(true)}finally{setLoading(false)}};
  useEffect(()=>{load(); SecureStore.getItemAsync('lv-lang').then(x=>{if(copy[x])setLang(x)}).catch(()=>{}); SecureStore.getItemAsync('lv-favorites').then(x=>{if(x){try{const v=JSON.parse(x);if(Array.isArray(v))setFavorites(v)}catch{}}}).catch(()=>{});SecureStore.getItemAsync('lv-tracking').then(x=>{if(x){try{const v=JSON.parse(x);if(v?.ref&&v?.token)setTrack(v)}catch{}}}).catch(()=>{});},[]);
@@ -79,6 +82,16 @@ function Screen(){
    </View>;
  };
  const external=async url=>{try{await Linking.openURL(url)}catch{Alert.alert(t.error)}};
+ const clearLocal=()=>{
+  if(requestLock.current)return;
+  Alert.alert(t.clearLocalTitle,t.clearLocalMessage,[{text:t.cancel,style:'cancel'},{text:t.remove,style:'destructive',onPress:async()=>{
+   try{
+    await Promise.all(['lv-lang','lv-favorites','lv-tracking'].map(key=>SecureStore.deleteItemAsync(key)));
+    setFavorites([]);setTrack(null);setStatus('unknown');setCart({});setKind('');setTable('');setNote('');setReadyConsent(false);setReadyNumber('');setCustomize(null);draft.current=null;setLang('ar');setPage('menu');setQuery('');setCat('all');
+    Alert.alert(t.clearLocalDone);
+   }catch{Alert.alert(t.error)}
+  }}]);
+ };
  const checkout=async()=>{
   if(requestLock.current||!lines.length)return;
   if(!openingStatus(data?.restaurant?.opening_hours,new Date()).open){Alert.alert(t.closedCheckout);setClock(new Date());return;}
@@ -106,28 +119,28 @@ function Screen(){
    await Linking.openURL('https://wa.me/'+p+'?text='+encodeURIComponent(body.join('\n')));
   }catch{Alert.alert(t.error)}finally{requestLock.current=false;setBusy(false)}
  };
- const switchPage=x=>{if(requestLock.current)return;setPage(x);setQuery('')};
- return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content"/><View style={s.header}><Text style={s.wordmark}>LAS VEGAS</Text><View style={s.row}>{['ar','he','en'].map(x=><Pressable key={x} disabled={busy} onPress={()=>{setLang(x);SecureStore.setItemAsync('lv-lang',x).catch(()=>{})}}><Text style={[s.language,lang===x&&{color:gold}]}>{x.toUpperCase()}</Text></Pressable>)}</View></View>
- {loading?<View style={s.center}><ActivityIndicator color={gold} size="large"/></View>:error||!data?<View style={s.center}><Text style={s.body}>{t.error}</Text><Btn label={t.retry} onPress={load}/></View>:<ScrollView style={s.main} contentContainerStyle={{paddingBottom:28}} keyboardShouldPersistTaps="handled">
+ const switchPage=x=>{if(requestLock.current)return;setPage(x);setQuery('');scrollRef.current?.scrollTo({y:0,animated:false})};
+ return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content"/><View style={s.header}><Text style={s.wordmark}>LAS VEGAS</Text><View style={s.row}>{['ar','he','en'].map(x=><Pressable key={x} testID={'lang-'+x} accessibilityRole="button" accessibilityState={{selected:lang===x,disabled:busy}} disabled={busy} onPress={()=>{setLang(x);SecureStore.setItemAsync('lv-lang',x).catch(()=>{})}}><Text style={[s.language,lang===x&&{color:gold}]}>{x.toUpperCase()}</Text></Pressable>)}</View></View>
+ {loading?<View style={s.center}><ActivityIndicator color={gold} size="large"/></View>:error||!data?<View style={s.center}><Text style={s.body}>{t.error}</Text><Btn label={t.retry} onPress={load}/></View>:<ScrollView ref={scrollRef} style={s.main} contentContainerStyle={{paddingBottom:28}} keyboardShouldPersistTaps="handled">
  {(page==='menu'||page==='fav')&&<>
- {page==='menu'&&<><View style={s.hero}>{data.restaurant.cover_url&&<Image source={{uri:data.restaurant.cover_url}} style={s.cover}/>}<View style={s.overlay}/><View style={s.heroContent}>{data.restaurant.logo_url&&<Image source={{uri:data.restaurant.logo_url}} style={s.logo}/>}<Text style={s.heroTitle}>{data.restaurant.name}</Text><Text style={s.body}>{data.restaurant.description||''}</Text></View></View>{hoursView()}
+ {page==='menu'&&<><View style={s.hero} testID="restaurant-hero">{data.restaurant.cover_url&&<Image source={{uri:data.restaurant.cover_url}} style={s.cover}/>}<View style={s.overlay}/><View style={s.heroContent}>{data.restaurant.logo_url&&<Image source={{uri:data.restaurant.logo_url}} style={s.logo}/>}<Text style={s.heroTitle}>{data.restaurant.name}</Text><Text style={s.body}>{data.restaurant.description||''}</Text></View></View>{hoursView()}
  <View style={s.row}><Btn label={t.refresh} onPress={load}/>{data.loyalty&&<Btn label={t.club} onPress={()=>external(SITE+'loyalty/join/'+SLUG)}/>}{track&&<Btn label={t.track} onPress={()=>switchPage('track')}/>}</View></>}
- <TextInput value={query} onChangeText={setQuery} placeholder={t.search} placeholderTextColor={muted} style={[s.input,align]}/>
- {page==='menu'&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>{[{id:'all'},...data.categories].map(x=><Btn key={x.id} label={x.id==='all'?t.all:food(x,'name',lang)} active={cat===x.id} onPress={()=>setCat(x.id)}/>)}</ScrollView>}
+ <TextInput testID="menu-search" value={query} onChangeText={setQuery} placeholder={t.search} placeholderTextColor={muted} style={[s.input,align]}/>
+ {page==='menu'&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>{[{id:'all'},...data.categories].map(x=><Btn key={x.id} testID={'category-'+x.id} label={x.id==='all'?t.all:food(x,'name',lang)} active={cat===x.id} onPress={()=>setCat(x.id)}/>)}</ScrollView>}
  <Text style={[s.heading,align]}>{page==='fav'?t.fav:t.menu}</Text>
  {!filtered.length&&<Text style={s.body}>{t.empty}</Text>}
- {filtered.map(x=><View key={x.id} style={s.item}>{x.image_url&&<Image source={{uri:x.image_url}} style={s.foodImage}/>}<View style={{flex:1,gap:5}}><Text style={[s.itemTitle,align]}>{food(x,'name',lang)}</Text><Text style={[s.body,align]} numberOfLines={3}>{food(x,'description',lang)}</Text><Text style={[s.price,align]}>{money(x.price_ils)}</Text><View style={s.row}><Btn label={x.is_available?t.add:t.sold} active disabled={!x.is_available} onPress={()=>add(x)}/><Btn label={favorites.includes(x.id)?'♥':'♡'} onPress={()=>toggleFav(x.id)}/></View></View></View>)}
+ {filtered.map(x=><View key={x.id} style={s.item}>{x.image_url&&<Image source={{uri:x.image_url}} style={s.foodImage}/>}<View style={{flex:1,gap:5}}><Text style={[s.itemTitle,align]}>{food(x,'name',lang)}</Text><Text style={[s.body,align]} numberOfLines={3}>{food(x,'description',lang)}</Text><Text style={[s.price,align]}>{money(x.price_ils)}</Text><View style={s.row}><Btn testID={'add-'+x.id} label={x.is_available?t.add:t.sold} active disabled={!x.is_available} onPress={()=>add(x)}/><Btn testID={'favorite-'+x.id} label={favorites.includes(x.id)?'♥':'♡'} onPress={()=>toggleFav(x.id)}/></View></View></View>)}
  </>}
  {page==='cart'&&<><Text style={[s.heading,align]}>{t.cart}</Text>{hoursView()}{!lines.length?<Text style={s.body}>{t.emptyCart}</Text>:<>
  {lines.map(x=><View key={x.key} style={s.cartLine}><Text style={[s.itemTitle,align]}>{food(x.item,'name',lang)} {x.option?' • '+t[x.option]:''}</Text>{x.item.salad_choices_enabled&&<Text style={[s.body,align]}>🥗 {saladText(x)}</Text>}<Text style={s.price}>{money(x.q*Number(x.item.price_ils))}</Text><View style={s.row}>{(x.item.bread_choices_enabled||x.item.salad_choices_enabled)&&<Btn label={t.edit} disabled={busy} onPress={()=>openCustomizer(x.item,x)}/>}<Btn label="−" disabled={busy} onPress={()=>change(x.key,-1)}/><Text style={s.body}>{x.q}</Text><Btn label="+" disabled={busy||x.q>=MAX_QUANTITY} onPress={()=>change(x.key,1)}/></View></View>)}
- <Text style={s.heading}>{t.total}: {money(total)}</Text><View style={s.row}><Btn label={t.table} disabled={busy} active={kind==='table'} onPress={()=>setKind('table')}/><Btn label={t.takeaway} disabled={busy} active={kind==='takeaway'} onPress={()=>setKind('takeaway')}/></View>
+ <Text style={s.heading}>{t.total}: {money(total)}</Text><View style={s.row}><Btn label={t.table} disabled={busy} active={kind==='table'} onPress={()=>setKind('table')}/><Btn testID="order-pickup" label={t.takeaway} disabled={busy} active={kind==='takeaway'} onPress={()=>setKind('takeaway')}/></View>
  {kind==='table'&&<TextInput editable={!busy} maxLength={32} value={table} onChangeText={setTable} placeholder={t.number} placeholderTextColor={muted} style={[s.input,align]}/>}
  <TextInput editable={!busy} maxLength={240} value={note} onChangeText={setNote} placeholder={t.note} placeholderTextColor={muted} style={[s.input,align]}/>
  {data.pager&&<View style={s.hoursCard}><Btn label={(readyConsent?'✓ ':'○ ')+t.readyOpt} disabled={busy} active={readyConsent} onPress={()=>{setReadyConsent(v=>!v);setReadyNumber('')}}/>{readyConsent&&<><TextInput editable={!busy} keyboardType="phone-pad" maxLength={22} value={readyNumber} onChangeText={setReadyNumber} placeholder={t.readyNumber} placeholderTextColor={muted} style={[s.input,align]}/><Text style={s.body}>{t.readyPrivacy}</Text></>}</View>}
  <Btn label={busy?'…':t.send} active disabled={busy||!hours.open} onPress={checkout}/>{!hours.open&&<Text style={s.body}>{t.closedCheckout}</Text>}<Text style={s.body}>{t.hint}</Text><Btn label={t.clear} disabled={busy} onPress={()=>{setCart({});setReadyConsent(false);setReadyNumber('');draft.current=null}}/>
  </>}</>}
  {page==='track'&&<View style={s.center}><Text style={s.heading}>{t.track}</Text><Text style={s.price}>{t[status]||t.unknown}</Text>{status==='waiting'&&<Text style={s.body}>{t.draftWaiting}</Text>}<Btn label={t.refresh} onPress={refreshTrack}/></View>}
- <View style={s.footer}><Pressable accessibilityRole="link" onPress={()=>external('https://ozaapex.github.io/TAFRIVO/privacy.html')}><Text style={s.footerLink}>{t.privacy}</Text></Pressable><Pressable accessibilityRole="link" onPress={()=>external('https://ozaapex.github.io/TAFRIVO/contact.html')}><Text style={s.footerLink}>{t.support}</Text></Pressable><Text style={s.body}>Powered by TAFRIVO</Text></View>
+ <View style={s.footer}><Pressable accessibilityRole="link" onPress={()=>external('https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html')}><Text style={s.footerLink}>{t.privacy}</Text></Pressable><Pressable accessibilityRole="link" onPress={()=>external('https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/')}><Text style={s.footerLink}>{t.support}</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={clearLocal}><Text style={s.footerLink}>{t.clearLocal}</Text></Pressable><Text style={s.body}>Powered by TAFRIVO</Text></View>
  </ScrollView>}
  <Modal visible={!!customize} transparent animationType="slide" onRequestClose={()=>setCustomize(null)}>
    <SafeAreaView style={s.modalBackground}>
@@ -138,7 +151,7 @@ function Screen(){
          {currentCustomItem?.bread_choices_enabled&&<>
            <Text style={[s.itemTitle,align]}>{t.bread}</Text>
            <View style={s.row}>
-             {['wrap','baguette'].map(option=><Btn key={option} label={t[option]} active={customize?.bread===option} onPress={()=>setCustomize(v=>({...v,bread:option}))}/>)}
+             {['wrap','baguette'].map(option=><Btn key={option} testID={'bread-'+option} label={t[option]} active={customize?.bread===option} onPress={()=>setCustomize(v=>({...v,bread:option}))}/>)}
            </View>
          </>}
          {currentCustomItem?.salad_choices_enabled&&<>
@@ -147,7 +160,7 @@ function Screen(){
            <View style={s.saladGrid}>
              {(data?.salads||[]).filter(x=>x.is_available).map(opt=>{
                const selected=customize?.saladIds?.includes(opt.id);
-               return <Pressable key={opt.id} onPress={()=>toggleSalad(opt.id)} accessibilityRole="checkbox" accessibilityState={{checked:!!selected}} style={[s.saladOption,selected&&s.saladSelected]}>
+               return <Pressable key={opt.id} testID={'salad-'+opt.id} onPress={()=>toggleSalad(opt.id)} accessibilityRole="checkbox" accessibilityState={{checked:!!selected}} style={[s.saladOption,selected&&s.saladSelected]}>
                  <Text style={s.body}>{selected?'✓':'＋'} {food(opt,'name',lang)}</Text>
                </Pressable>;
              })}
@@ -155,12 +168,12 @@ function Screen(){
            <Btn label={t.noSalads} onPress={()=>setCustomize(v=>({...v,saladIds:[]}))}/>
          </>}
        </ScrollView>
-       <Btn label={customize?.editKey?t.save:t.confirm} active onPress={saveCustomization}/>
+       <Btn testID="confirm-customization" label={customize?.editKey?t.save:t.confirm} active onPress={saveCustomization}/>
        <Btn label={t.cancel} onPress={()=>setCustomize(null)}/>
      </View>
    </SafeAreaView>
  </Modal>
- <View style={s.tabs}>{[['menu',t.menu],['fav',t.fav],['cart',t.cart+' ('+count+')']].map(([x,label])=><Pressable key={x} style={s.tab} disabled={busy} onPress={()=>switchPage(x)}><Text style={[s.tabText,page===x&&{color:gold}]}>{label}</Text></Pressable>)}</View></SafeAreaView>
+ <View style={s.tabs}>{[['menu',t.menu],['fav',t.fav],['cart',t.cart+' ('+count+')']].map(([x,label])=><Pressable key={x} testID={'tab-'+x} accessibilityRole="button" accessibilityState={{selected:page===x,disabled:busy}} style={s.tab} disabled={busy} onPress={()=>switchPage(x)}><Text style={[s.tabText,page===x&&{color:gold}]}>{label}</Text></Pressable>)}</View></SafeAreaView>
 }
 export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>}
 const s=StyleSheet.create({safe:{flex:1,backgroundColor:bg},header:{paddingHorizontal:18,paddingVertical:12,borderBottomWidth:1,borderColor:'#343236',flexDirection:'row',justifyContent:'space-between',alignItems:'center'},wordmark:{color:gold,fontWeight:'900',fontSize:21,letterSpacing:2},language:{color:muted,fontWeight:'700',padding:4},main:{flex:1,paddingHorizontal:16},center:{flex:1,alignItems:'center',justifyContent:'center',padding:24,gap:16},row:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8,marginVertical:5},hero:{height:235,borderRadius:24,overflow:'hidden',backgroundColor:panel,marginTop:14,marginBottom:10,justifyContent:'flex-end'},cover:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},overlay:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(0,0,0,.56)'},heroContent:{padding:18,gap:6},logo:{width:72,height:72,borderRadius:36,backgroundColor:bg},heroTitle:{color:'#fff',fontSize:30,fontWeight:'900'},heading:{color:'#fff',fontSize:23,fontWeight:'800',marginVertical:15},body:{color:'#c3c0bc',fontSize:14,lineHeight:20},input:{backgroundColor:panel,borderColor:'#3b393b',borderWidth:1,borderRadius:15,padding:15,color:'#fff',fontSize:16,marginVertical:10},categories:{gap:8,paddingVertical:8},btn:{paddingVertical:11,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:'#514638',backgroundColor:panel,alignItems:'center'},gold:{backgroundColor:gold,borderColor:gold},btnText:{color:gold,fontWeight:'700',fontSize:14},item:{flexDirection:'row',backgroundColor:panel,padding:12,borderRadius:18,marginBottom:10,gap:12,alignItems:'center'},foodImage:{width:100,height:105,borderRadius:12,backgroundColor:bg},itemTitle:{fontSize:17,color:'#fff',fontWeight:'700'},price:{fontSize:17,color:gold,fontWeight:'800'},cartLine:{backgroundColor:panel,padding:15,borderRadius:15,marginBottom:10,gap:7},tabs:{flexDirection:'row',borderTopWidth:1,borderColor:'#353135',backgroundColor:panel},tab:{flex:1,alignItems:'center',paddingVertical:15},tabText:{fontSize:15,fontWeight:'700',color:muted},

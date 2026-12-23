@@ -26,6 +26,8 @@ jobs:
           node-version: '22'
       - name: Test menu, salads, cart and business hours
         run: node order-utils.test.mjs
+      - name: Validate release metadata, privacy and icon
+        run: node release/validate-release.mjs
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Expo Doctor
@@ -67,4 +69,27 @@ jobs:
           name: LAS-VEGAS-iOS-Simulator
           path: ${{ runner.temp }}/LAS-VEGAS-iOS-Simulator.zip
           if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Maestro CLI for native smoke and screenshot capture
+        run: |
+          curl -fL --retry 2 https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
+          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+      - name: Capture actual iPhone screenshots in Arabic, Hebrew and English
+        run: bash release/capture-screenshots.sh "$RUNNER_TEMP/lv-build/Build/Products/Release-iphonesimulator/LASVEGAS.app" "$RUNNER_TEMP/LV-store-screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: LAS-VEGAS-AppStore-screenshots-review
+          path: |
+            ${{ runner.temp }}/LV-store-screenshots/ar
+            ${{ runner.temp }}/LV-store-screenshots/he
+            ${{ runner.temp }}/LV-store-screenshots/en
+            ${{ runner.temp }}/LV-store-screenshots/maestro-*
+          if-no-files-found: ignore
           retention-days: 14

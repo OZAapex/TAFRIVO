@@ -1,0 +1,43 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0.0",
+    "categories": ["FOOD_AND_DRINK"],
+    "release": {"automaticRelease": false},
+    "info": {
+      "en-US": {
+        "title": "LAS VEGAS Menu",
+        "subtitle": "Browse, customize and order",
+        "description": "Explore the LAS VEGAS restaurant menu on your iPhone. Browse categories, view current prices and menu photos, save your favorite meals, and customize available dishes with bread, salads and toppings. Add items to your cart, choose dine-in or pickup, and prepare your order for WhatsApp. The restaurant receives your order only when you send the message in WhatsApp. See the restaurant's opening hours and refresh the menu for the latest availability. The app interface is available in Arabic, Hebrew and English. No account is required to browse the menu. No online payment is processed in the app.",
+        "keywords": ["restaurant","menu","food","burgers","pickup","dining","takeaway"],
+        "promoText": "Your LAS VEGAS favorites, the live menu and a customizable cart, together on your iPhone.",
+        "marketingUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/#en",
+        "supportUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/#en",
+        "privacyPolicyUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html#en",
+        "privacyChoicesUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html#en"
+      },
+      "ar-SA": {
+        "title": "LAS VEGAS منيو",
+        "subtitle": "منيو وطلبات حسب رغبتك",
+        "description": "اكتشف منيو مطعم LAS VEGAS على الآيفون. تصفّح الأقسام والصور والأسعار المحدثة، واحفظ وجباتك المفضلة، وعدّل الوجبات المتاحة حسب رغبتك باختيار الخبز والسلطات والإضافات. أضف الأصناف إلى سلتك، وحدد إن كنت ترغب بالجلوس في المطعم أو الاستلام منه، ثم جهّز طلبك عبر واتساب. يصل الطلب للمطعم فقط بعد إرسال الرسالة بنفسك في واتساب. يمكنك معرفة ساعات العمل وتحديث المنيو للتأكد من توفر الأصناف. واجهة التطبيق بالعربية والعبرية والإنجليزية. لا تحتاج إلى إنشاء حساب لتصفح المنيو، ولا يتم إجراء دفع إلكتروني داخل التطبيق.",
+        "keywords": ["مطعم","منيو","وجبات","برجر","طعام","استلام","طلبات"],
+        "promoText": "منيو LAS VEGAS ووجباتك المفضلة واختيار الإضافات في تطبيق واحد على الآيفون.",
+        "marketingUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/#ar",
+        "supportUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/#ar",
+        "privacyPolicyUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html#ar",
+        "privacyChoicesUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html#ar"
+      },
+      "he": {
+        "title": "LAS VEGAS תפריט",
+        "subtitle": "תפריט והזמנה בהתאמה אישית",
+        "description": "גלו את התפריט של מסעדת LAS VEGAS באייפון. עיינו בקטגוריות, בתמונות המנות ובמחירים המעודכנים, שמרו מנות מועדפות והתאימו מנות זמינות עם סוג לחם, סלטים ותוספות. הוסיפו מנות לסל, בחרו ישיבה במסעדה או איסוף עצמי והכינו הזמנה ב-WhatsApp. ההזמנה תגיע למסעדה רק לאחר שתשלחו בעצמכם את ההודעה ב-WhatsApp. אפשר לבדוק את שעות הפתיחה ולרענן את התפריט כדי לראות זמינות עדכנית. ממשק האפליקציה זמין בערבית, בעברית ובאנגלית. אין צורך בחשבון לצפייה בתפריט ואין תשלום מקוון באפליקציה.",
+        "keywords": ["מסעדה","תפריט","אוכל","המבורגר","איסוף","מנות","הזמנה"],
+        "promoText": "התפריט של LAS VEGAS, המנות המועדפות עליכם וסל בהתאמה אישית, באפליקציה אחת.",
+        "marketingUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/#he",
+        "supportUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/#he",
+        "privacyPolicyUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html#he",
+        "privacyChoicesUrl": "https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html#he"
+      }
+    }
+  }
+}

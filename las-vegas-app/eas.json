@@ -7,7 +7,11 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "distribution": "store",
+      "ios": {
+        "credentialsSource": "remote"
+      }
     },
     "simulator": {
       "distribution": "internal",
@@ -18,5 +22,8 @@
   },
   "submit": {
     "production": {}
+  },
+  "cli": {
+    "appVersionSource": "remote"
   }
 }

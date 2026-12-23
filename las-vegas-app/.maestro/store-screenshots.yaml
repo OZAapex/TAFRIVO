@@ -1,0 +1,55 @@
+appId: com.ozaapex.lasvegas
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "restaurant-hero"
+    timeout: 45000
+- tapOn:
+    id: "lang-${LOCALE}"
+- scrollUntilVisible:
+    element:
+      id: "category-39326d78-c95f-4a35-b108-a729e1c8f73d"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "category-39326d78-c95f-4a35-b108-a729e1c8f73d"
+- scrollUntilVisible:
+    element:
+      id: "add-51df2ed2-b4ff-4883-ae04-1deaa7ef96be"
+    direction: DOWN
+    timeout: 25000
+- waitForAnimationToEnd
+- takeScreenshot: 01-menu
+- tapOn:
+    id: "favorite-51df2ed2-b4ff-4883-ae04-1deaa7ef96be"
+- tapOn:
+    id: "tab-fav"
+- assertVisible:
+    id: "add-51df2ed2-b4ff-4883-ae04-1deaa7ef96be"
+- waitForAnimationToEnd
+- takeScreenshot: 02-favorites
+- tapOn:
+    id: "add-51df2ed2-b4ff-4883-ae04-1deaa7ef96be"
+- tapOn:
+    id: "bread-baguette"
+- tapOn:
+    id: "salad-e1c12d68-78b7-4b5f-8603-6f4a1098761f"
+- waitForAnimationToEnd
+- takeScreenshot: 03-customize
+- tapOn:
+    id: "confirm-customization"
+- tapOn:
+    id: "tab-cart"
+- scrollUntilVisible:
+    element:
+      id: "order-pickup"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "order-pickup"
+- waitForAnimationToEnd
+- takeScreenshot: 04-cart
+# Never tap Send/WhatsApp: this flow is entirely read-only on the backend.

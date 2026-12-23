@@ -1,0 +1,17 @@
+LAS VEGAS is the restaurant's branded native menu app, powered by TAFRIVO. It is intended for customers browsing the LAS VEGAS restaurant's published menu. There is no account or login requirement.
+
+Review steps:
+1. Open the app with internet access and wait for the published menu. Use AR, HE or EN to switch interface language.
+2. Scroll through the categories, open available meals, add a favorite, and open the Favorites tab. Restaurant-provided dish text is displayed in the available language.
+3. In the first meals category, select an available wrap/baguette meal. Choose a bread option and optional salads, add it to the cart, and edit quantity or selections.
+4. Choose dine-in or pickup. The cart shows the current total. Orders are paused outside the restaurant's configured opening hours; menu browsing and cart customization remain available.
+5. When the restaurant is open, the Send button prepares an external WhatsApp draft. An actual restaurant order is not sent until the user sends the WhatsApp message. Please do not send a real order during review. No online payment or in-app purchase is offered.
+6. Privacy and support links, and the control to clear locally stored app data, are accessible from the app footer.
+
+The restaurant can enable order tracking (Smart Pager) and loyalty separately. They were disabled in the live restaurant settings when the release was prepared; they are not presented as currently available features in the store listing. Ready messages, when enabled and opted into, are sent manually by the restaurant through WhatsApp. No background push notification is advertised.
+
+This is a food and drink app, not a gambling or casino product.
+Support: https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/
+Privacy: https://ozaapex.github.io/TAFRIVO/las-vegas-app-store/privacy.html
+
+Review contact: enter the authorized owner/developer's real contact information privately in App Store Connect. Confirm the seller's permission to publish this restaurant brand and content.

@@ -1,7 +1,16 @@
 node_modules/
 .expo/
 dist/
+dist-ios/
+ios/
+android/
 .env*
+credentials.json
 *.jks
 *.p12
+*.p8
 *.mobileprovision
+*.ipa
+*.apk
+*.aab
+release/screenshots/
