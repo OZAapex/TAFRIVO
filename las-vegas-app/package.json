@@ -8,8 +8,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "check": "expo-doctor",
-    "test": "node order-utils.test.mjs",
-    "validate:ios": "expo export --platform ios --output-dir dist-ios"
+    "test": "node order-utils.test.mjs && node menu-presentation.test.mjs",
+    "validate:ios": "expo export --platform ios --output-dir dist-ios",
+    "preview:build": "LAS_VEGAS_WEB_PREVIEW=1 expo export --platform web --output-dir dist-preview"
   },
   "dependencies": {
     "expo": "^57.0.9",
@@ -20,5 +21,9 @@
     "react": "19.2.3",
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0"
+  },
+  "devDependencies": {
+    "react-dom": "19.2.3",
+    "react-native-web": "0.21.2"
   }
 }

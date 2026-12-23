@@ -37,3 +37,8 @@ Load all published categories/items; switch language; verify favorite persistenc
 
 ## App Store submission package
 See [the complete release handoff](release/APP-STORE-HANDOFF.md), [draft privacy disclosure](release/PRIVACY-DISCLOSURE.md), [English review notes](release/REVIEW-NOTES.txt), and [localized store metadata](store.config.json). App Store notes, store metadata, the EAS production profile, black-and-gold startup screen, app-specific privacy and support links, local-data deletion and the native screenshot workflow are prepared. Actual screenshots must come from and be reviewed against the simulator/device; never upload mockup screenshots. Expo Metadata lint, Expo Doctor, order rules, metadata checks and iOS/Android JS exports were verified locally. Account ownership, authorized signing, TestFlight on a physical iPhone and Apple submission/approval still require the owner.
+
+## Visual category navigation
+The menu now opens with image category windows, using the same category photo priority and fallback atlas as the TAFRIVO website. Opening a window shows only that category. Search matches dish and category names in all three languages. The native UI uses the website’s cream, forest-green and gold palette, a compact hours disclosure and a persistent cart summary.
+
+`npm run preview:build` builds the same React Native screens for the existing `/TAFRIVO/las-vegas-preview/` browser preview. Web-only dependencies are development dependencies. Secure device storage remains a native feature. The preview does not replace signed iPhone/TestFlight testing.

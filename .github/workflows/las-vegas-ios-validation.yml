@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test menu, salads, cart and business hours
-        run: node order-utils.test.mjs
+        run: npm test
       - name: Validate release metadata, privacy and icon
         run: node release/validate-release.mjs
       - name: Install dependencies

@@ -9,6 +9,8 @@ appId: com.ozaapex.lasvegas
     timeout: 45000
 - tapOn:
     id: "lang-${LOCALE}"
+- waitForAnimationToEnd
+- takeScreenshot: 00-categories
 - scrollUntilVisible:
     element:
       id: "category-39326d78-c95f-4a35-b108-a729e1c8f73d"

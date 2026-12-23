@@ -12,7 +12,7 @@ export async function menu() {
   if (!restaurant) throw new Error('Menu unavailable');
   const id=encodeURIComponent(restaurant.id);
   const [categories,items,pager,loyalty,salads] = await Promise.all([
-    request('menu_categories?select=id,name_ar,name_he,name_en,sort_order&restaurant_id=eq.'+id+'&is_visible=eq.true&order=sort_order'),
+    request('menu_categories?select=id,name_ar,name_he,name_en,image_url,sort_order&restaurant_id=eq.'+id+'&is_visible=eq.true&order=sort_order'),
     request('menu_items?select=id,category_id,name_ar,name_he,name_en,description_ar,description_he,description_en,price_ils,image_url,is_available,bread_choices_enabled,salad_choices_enabled,sort_order&restaurant_id=eq.'+id+'&is_visible=eq.true&order=sort_order'),
     request('pager_settings?select=enabled&restaurant_id=eq.'+id).catch(()=>[]),
     request('loyalty_programs?select=enabled&restaurant_id=eq.'+id).catch(()=>[]),

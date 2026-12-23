@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {categoryKind,categoryImage} from './menu-presentation.mjs';
+const burger={id:'b',name_ar:'برجر',image_url:'https://example.com/category.jpg'};
+const meals=[{category_id:'other',image_url:'https://example.com/other.jpg'},{category_id:'b',is_visible:false,image_url:'https://example.com/hidden.jpg'},{category_id:'b',image_url:'https://example.com/burger.jpg'}];
+assert.equal(categoryImage(burger,meals),burger.image_url);
+assert.equal(categoryImage({...burger,image_url:null},meals),'https://example.com/burger.jpg');
+assert.equal(categoryImage({...burger,image_url:'javascript:alert(1)'},[]),null);
+assert.equal(categoryKind(burger),'burger');
+assert.equal(categoryKind({name_he:'משקאות'}),'drinks');
+assert.equal(categoryKind({name_en:'OUR MENU'}),'general');
+console.log('Category image selection and multilingual fallbacks passed');

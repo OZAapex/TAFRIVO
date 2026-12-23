@@ -22,7 +22,7 @@ for lang in ar he en; do
   mkdir -p "$OUT/$lang"
   RESULT="$OUT/maestro-$lang"
   maestro --device "$DEVICE" test --test-output-dir="$RESULT" -e LOCALE="$lang" "$PROJECT/.maestro/store-screenshots.yaml"
-  for name in 01-menu 02-favorites 03-customize 04-cart; do
+  for name in 00-categories 01-menu 02-favorites 03-customize 04-cart; do
     source="$(find "$RESULT" -type f -name "$name.png" -print -quit)"
     if [ -z "$source" ]; then echo "Missing expected $lang/$name screenshot"; exit 1; fi
     cp "$source" "$OUT/$lang/$name.png"
