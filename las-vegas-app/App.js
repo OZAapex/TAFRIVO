@@ -1,6 +1,8 @@
-import React,{useState,useEffect,useMemo,useRef} from 'react';
+import React,{useState,useEffect,useMemo,useRef,memo} from 'react';
 import {View,Text,Image,TextInput,Pressable,ScrollView,StyleSheet,ActivityIndicator,Alert,Linking,StatusBar,Modal,AppState,Platform,BackHandler,useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {createMenuCache} from './menu-cache.mjs';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import {menu,rpc,food,money,phone,SITE,SLUG} from './api';
@@ -22,26 +24,36 @@ Object.assign(copy.ar,{previewOrder:'معاينة فقط — إرسال الطل
 Object.assign(copy.he,{previewOrder:'תצוגה מקדימה — הזמנה באפליקציה',categories:'קטגוריות התפריט',backCategories:'כל הקטגוריות',results:'תוצאות חיפוש',viewCart:'לצפייה בסל',clearSearch:'ניקוי חיפוש',favoriteAdd:'הוספה למועדפים',favoriteRemove:'הסרה ממועדפים'});
 Object.assign(copy.en,{previewOrder:'Preview only — order in the app',categories:'Menu categories',backCategories:'All categories',results:'Search results',viewCart:'View cart',clearSearch:'Clear search',favoriteAdd:'Add to favorites',favoriteRemove:'Remove from favorites'});
 const gold='#dbb66e', bg='#f7f5ee', panel='#ffffff', muted='#6e776f', ink='#173e30';
-function CategoryPhoto({category,items}){
+const menuCache=createMenuCache(AsyncStorage);
+const CategoryPhoto=memo(function CategoryPhoto({category,items}){
  const uri=categoryImage(category,items),[failed,setFailed]=useState(false),[size,setSize]=useState({width:0,height:0});
  useEffect(()=>setFailed(false),[uri]);
  const positions={grill:[0,0],salad:[1,0],sides:[2,0],steak:[0,1],drinks:[1,1],coffee:[2,1],dessert:[0,2],burger:[1,2],wrap:[2,2]},pos=positions[categoryKind(category)];
  return <View pointerEvents="none" style={s.categoryPhoto} onLayout={e=>setSize(e.nativeEvent.layout)}>
- {pos&&size.width>0&&<Image source={require('./assets/category-photos.webp')} style={{position:'absolute',width:size.width*3,height:size.height*3,left:-pos[0]*size.width,top:-pos[1]*size.height}} resizeMode="stretch"/>}
+ {(!uri||failed)&&pos&&size.width>0&&<Image source={require('./assets/category-photos.webp')} style={{position:'absolute',width:size.width*3,height:size.height*3,left:-pos[0]*size.width,top:-pos[1]*size.height}} resizeMode="stretch"/>}
  {uri&&!failed&&<Image source={{uri}} onError={()=>setFailed(true)} resizeMode="cover" style={s.cover}/>}
  </View>;
-}
-function MealPhoto({uri}){const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[uri]);return uri&&!failed?<Image source={{uri}} onError={()=>setFailed(true)} style={s.foodImage}/>:null;}
+});
+const MealPhoto=memo(function MealPhoto({uri}){const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[uri]);return uri&&!failed?<Image source={{uri}} onError={()=>setFailed(true)} style={s.foodImage}/>:null;});
 
 function Btn({label,onPress,active=false,disabled=false,testID}){return <Pressable testID={testID} accessibilityRole="button" accessibilityState={{selected:active,disabled}} disabled={disabled} onPress={onPress} style={[s.btn,active&&s.gold,disabled&&{opacity:.45}]}><Text style={[s.btnText,active&&{color:ink}]}>{label}</Text></Pressable>}
 function Screen(){
  const [lang,setLang]=useState('ar'),[data,setData]=useState(null),[error,setError]=useState(false),[loading,setLoading]=useState(true),[page,setPage]=useState('menu'),[cat,setCat]=useState('all'),[query,setQuery]=useState(''),[favorites,setFavorites]=useState([]),[cart,setCart]=useState({}),[kind,setKind]=useState(''),[table,setTable]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[track,setTrack]=useState(null),[status,setStatus]=useState('unknown'),[customize,setCustomize]=useState(null),[showHours,setShowHours]=useState(false),[clock,setClock]=useState(new Date()),[readyConsent,setReadyConsent]=useState(false),[readyNumber,setReadyNumber]=useState('');
+ const [syncing,setSyncing]=useState(false),[refreshError,setRefreshError]=useState(false),[visibleCount,setVisibleCount]=useState(12);
+ const dataRef=useRef(data),cartRef=useRef(cart),loadLock=useRef(false);dataRef.current=data;cartRef.current=cart;
  const requestLock=useRef(false), draft=useRef(null), scrollRef=useRef(null);
  const t=copy[lang],rtl=lang!=='en',align={textAlign:rtl?'right':'left'},flow={flexDirection:rtl?'row-reverse':'row'};
  const {width,fontScale}=useWindowDimensions(),columns=width<350||fontScale>1.35?1:width>=760?3:2;
  const tileWidth=(Math.min(width,960)-32-12*(columns-1))/columns;
- const load=async()=>{if(requestLock.current)return;setLoading(true);setError(false);try{const fresh=await menu(),checked=reconcileCart(cart,data,fresh);setData(fresh);setCart(checked.cart);if(checked.changed){draft.current=null;Alert.alert(t.changed)}}catch{setError(true)}finally{setLoading(false)}};
- useEffect(()=>{load(); SecureStore.getItemAsync('lv-lang').then(x=>{if(copy[x])setLang(x)}).catch(()=>{}); SecureStore.getItemAsync('lv-favorites').then(x=>{if(x){try{const v=JSON.parse(x);if(Array.isArray(v))setFavorites(v)}catch{}}}).catch(()=>{});SecureStore.getItemAsync('lv-tracking').then(x=>{if(x){try{const v=JSON.parse(x);if(v?.ref&&v?.token)setTrack(v)}catch{}}}).catch(()=>{});},[]);
+ const load=async()=>{
+  if(requestLock.current||loadLock.current)return;loadLock.current=true;
+  setSyncing(true);setRefreshError(false);if(!dataRef.current)setLoading(true);setError(false);
+  try{const fresh=await menu(),checked=reconcileCart(cartRef.current,dataRef.current,fresh);setData(fresh);setCart(checked.cart);menuCache.write(fresh).catch(()=>{});if(checked.changed){draft.current=null;Alert.alert(t.changed)}}
+  catch(e){if(e.unavailable){setData(null);dataRef.current=null;menuCache.clear().catch(()=>{});setError(true)}else if(dataRef.current)setRefreshError(true);else setError(true)}
+  finally{loadLock.current=false;setSyncing(false);setLoading(false)}
+ };
+ useEffect(()=>{let active=true;menuCache.read().then(cached=>{if(!active)return;if(cached){dataRef.current=cached;setData(cached);setLoading(false)}load()});
+ SecureStore.getItemAsync('lv-lang').then(x=>{if(copy[x])setLang(x)}).catch(()=>{}); SecureStore.getItemAsync('lv-favorites').then(x=>{if(x){try{const v=JSON.parse(x);if(Array.isArray(v))setFavorites(v)}catch{}}}).catch(()=>{});SecureStore.getItemAsync('lv-tracking').then(x=>{if(x){try{const v=JSON.parse(x);if(v?.ref&&v?.token)setTrack(v)}catch{}}}).catch(()=>{});return()=>{active=false};},[]);
  const refreshTrack=async()=>{if(!track)return;try{const v=await rpc('pager_get_tracking',{p_client_ref:track.ref,p_token:track.token});setStatus(v?.found?v.status:'waiting')}catch{setStatus('unknown')}};
  useEffect(()=>{if(!track||page!=='track')return;refreshTrack();const timer=setInterval(refreshTrack,12000);return()=>clearInterval(timer)},[track,page]);
  useEffect(()=>{
@@ -55,6 +67,7 @@ function Screen(){
  const currentCustomItem=items.find(x=>x.id===customize?.itemId);
  const total=lines.reduce((a,x)=>a+Number(x.item.price_ils)*x.q,0), count=lines.reduce((a,x)=>a+x.q,0);
  const filtered=useMemo(()=>items.filter(x=>(page!=='fav'||favorites.includes(x.id))&&(page==='fav'||cat==='all'||x.category_id===cat)&&(!query||[food(x,'name',lang),x.name_ar,x.name_he,x.name_en,...['name_ar','name_he','name_en'].map(k=>data?.categories?.find(c=>c.id===x.category_id)?.[k])].some(v=>String(v||'').toLowerCase().includes(query.trim().toLowerCase())))),[data,page,favorites,cat,query,lang]);
+ useEffect(()=>setVisibleCount(12),[page,cat,query]);
  const selectedCategory=data?.categories?.find(x=>x.id===cat);
  const showCategories=page==='menu'&&cat==='all'&&!query.trim();
  const chooseCategory=id=>{setCat(id);setQuery('');scrollRef.current?.scrollTo({y:0,animated:false})};
@@ -110,6 +123,7 @@ function Screen(){
   if(requestLock.current)return;
   Alert.alert(t.clearLocalTitle,t.clearLocalMessage,[{text:t.cancel,style:'cancel'},{text:t.remove,style:'destructive',onPress:async()=>{
    try{
+    await menuCache.clear();
     await Promise.all(['lv-lang','lv-favorites','lv-tracking'].map(key=>SecureStore.deleteItemAsync(key)));
     setFavorites([]);setTrack(null);setStatus('unknown');setCart({});setKind('');setTable('');setNote('');setReadyConsent(false);setReadyNumber('');setCustomize(null);draft.current=null;setLang('ar');setPage('menu');setQuery('');setCat('all');
     Alert.alert(t.clearLocalDone);
@@ -146,17 +160,18 @@ function Screen(){
  const switchPage=x=>{if(requestLock.current)return;setPage(x);setQuery('');if(x==='menu')setCat('all');scrollRef.current?.scrollTo({y:0,animated:false})};
  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content"/><View style={s.header}><Text style={s.wordmark}>LAS VEGAS</Text><View style={s.row}>{['ar','he','en'].map(x=><Pressable key={x} testID={'lang-'+x} accessibilityRole="button" accessibilityState={{selected:lang===x,disabled:busy}} disabled={busy} onPress={()=>{setLang(x);SecureStore.setItemAsync('lv-lang',x).catch(()=>{})}}><Text style={[s.language,lang===x&&{color:gold}]}>{x.toUpperCase()}</Text></Pressable>)}</View></View>
  {loading?<View style={s.center}><ActivityIndicator color={gold} size="large"/></View>:error||!data?<View style={s.center}><Text style={s.body}>{t.error}</Text><Btn label={t.retry} onPress={load}/></View>:<ScrollView ref={scrollRef} style={s.main} contentContainerStyle={{paddingBottom:28}} keyboardShouldPersistTaps="handled">
+ {refreshError&&<Text style={[s.body,align,{paddingVertical:10}]}>{lang==='ar'?'تعذر التحديث؛ نعرض آخر منيو محفوظ. أعد المحاولة قبل الطلب.':lang==='he'?'לא ניתן לרענן; מוצג התפריט השמור. נסו שוב לפני ההזמנה.':'Could not refresh; showing the saved menu. Retry before ordering.'}</Text>}
  {(page==='menu'||page==='fav')&&<>
  {showCategories&&<><View style={s.hero} testID="restaurant-hero">{data.restaurant.cover_url&&<Image source={{uri:data.restaurant.cover_url}} style={s.cover}/>}<View style={s.overlay}/><View style={[s.heroContent,{alignItems:rtl?'flex-end':'flex-start'}]}>{data.restaurant.logo_url&&<Image source={{uri:data.restaurant.logo_url}} style={s.logo}/>}<Text style={s.heroTitle}>{data.restaurant.name}</Text><Text style={[s.heroDescription,align]}>{data.restaurant.description||''}</Text></View></View>{hoursView()}
  {(data.loyalty||track)&&<View style={[s.row,flow]}>{data.loyalty&&<Btn label={t.club} onPress={()=>external(SITE+'loyalty/join/'+SLUG)}/>}{track&&<Btn label={t.track} onPress={()=>switchPage('track')}/>}</View>}</>}
  {page==='menu'&&cat!=='all'&&<Pressable testID="back-categories" accessibilityRole="button" onPress={()=>chooseCategory('all')} style={[s.backLink,flow]}><Text style={s.backArrow}>{rtl?'→':'←'}</Text><Text style={s.backText}>{t.backCategories}</Text></Pressable>}
  <View style={[s.searchBar,flow]}><TextInput testID="menu-search" value={query} onChangeText={setQuery} placeholder={t.search} placeholderTextColor={muted} style={[s.searchInput,align]}/>{!!query&&<Pressable testID="clear-search" accessibilityRole="button" accessibilityLabel={t.clearSearch} onPress={()=>setQuery('')} style={s.searchClear}><Text style={s.backArrow}>×</Text></Pressable>}</View>
- <View style={[s.sectionHeading,flow]}><Text style={[s.sectionTitle,align]}>{page==='fav'?t.fav:showCategories?t.categories:query.trim()?t.results:food(selectedCategory,'name',lang)}</Text>{showCategories&&<Pressable accessibilityRole="button" accessibilityLabel={t.refresh} onPress={load} style={s.refreshButton}><Text style={s.refreshText}>↻</Text></Pressable>}</View>
+ <View style={[s.sectionHeading,flow]}><Text style={[s.sectionTitle,align]}>{page==='fav'?t.fav:showCategories?t.categories:query.trim()?t.results:food(selectedCategory,'name',lang)}</Text>{showCategories&&<Pressable accessibilityRole="button" accessibilityLabel={t.refresh} onPress={load} style={s.refreshButton}>{syncing?<ActivityIndicator color={ink}/>:<Text style={s.refreshText}>↻</Text>}</Pressable>}</View>
  {showCategories?<View testID="category-grid" style={[s.categoryGrid,flow]}>{data.categories.map(c=><Pressable key={c.id} testID={'category-'+c.id} accessibilityRole="button" accessibilityLabel={food(c,'name',lang)} onPress={()=>chooseCategory(c.id)} style={({pressed})=>[s.categoryTile,{width:tileWidth,minHeight:tileWidth,opacity:pressed?.85:1,transform:[{scale:pressed?.98:1}]}]}>
  <CategoryPhoto category={c} items={items}/><View style={s.categoryShade}/><View style={[s.categoryArrow,rtl?{left:12}:{right:12}]}><Text style={s.categoryArrowText}>{rtl?'‹':'›'}</Text></View><View style={s.categoryCaption}><Text style={[s.categoryName,align]}>{food(c,'name',lang)}</Text></View>
  </Pressable>)}{!data.categories.length&&<Text style={s.body}>{t.empty}</Text>}</View>:<>
  {!filtered.length&&<View style={s.emptyState}><Text style={[s.body,align]}>{t.empty}</Text></View>}
- <View style={[s.mealGrid,flow]}>{filtered.map(x=><View key={x.id} style={[s.item,{width:tileWidth}]}><MealPhoto uri={x.image_url}/><View style={s.mealBody}><Text style={[s.itemTitle,align]}>{food(x,'name',lang)}</Text>{!!food(x,'description',lang)&&<Text style={[s.body,align]} numberOfLines={3}>{food(x,'description',lang)}</Text>}<View style={{flex:1}}/><View style={[s.mealPriceRow,flow]}><Text style={s.price}>{money(x.price_ils)}</Text><Pressable testID={'favorite-'+x.id} accessibilityRole="button" accessibilityLabel={favorites.includes(x.id)?t.favoriteRemove:t.favoriteAdd} accessibilityState={{selected:favorites.includes(x.id)}} onPress={()=>toggleFav(x.id)} style={s.favoriteButton}><Text style={[s.heart,favorites.includes(x.id)&&{color:'#b84c49'}]}>{favorites.includes(x.id)?'♥':'♡'}</Text></Pressable></View><Btn testID={'add-'+x.id} label={x.is_available?'＋ '+t.add:t.sold} active disabled={!x.is_available} onPress={()=>add(x)}/></View></View>)}</View>
+ <View style={[s.mealGrid,flow]}>{filtered.slice(0,visibleCount).map(x=><View key={x.id} style={[s.item,{width:tileWidth}]}><MealPhoto uri={x.image_url}/><View style={s.mealBody}><Text style={[s.itemTitle,align]}>{food(x,'name',lang)}</Text>{!!food(x,'description',lang)&&<Text style={[s.body,align]} numberOfLines={3}>{food(x,'description',lang)}</Text>}<View style={{flex:1}}/><View style={[s.mealPriceRow,flow]}><Text style={s.price}>{money(x.price_ils)}</Text><Pressable testID={'favorite-'+x.id} accessibilityRole="button" accessibilityLabel={favorites.includes(x.id)?t.favoriteRemove:t.favoriteAdd} accessibilityState={{selected:favorites.includes(x.id)}} onPress={()=>toggleFav(x.id)} style={s.favoriteButton}><Text style={[s.heart,favorites.includes(x.id)&&{color:'#b84c49'}]}>{favorites.includes(x.id)?'♥':'♡'}</Text></Pressable></View><Btn testID={'add-'+x.id} label={x.is_available?'＋ '+t.add:t.sold} active disabled={!x.is_available} onPress={()=>add(x)}/></View></View>)}</View>{filtered.length>visibleCount&&<View style={{marginTop:16}}><Btn label={lang==='ar'?'عرض المزيد':lang==='he'?'הצגת עוד':'Show more'} onPress={()=>setVisibleCount(n=>n+12)}/></View>}
  </>}
  </>}
  {page==='cart'&&<><Text style={[s.heading,align]}>{t.cart}</Text>{hoursView()}{!lines.length?<Text style={s.body}>{t.emptyCart}</Text>:<>

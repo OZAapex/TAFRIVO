@@ -42,3 +42,6 @@ See [the complete release handoff](release/APP-STORE-HANDOFF.md), [draft privacy
 The menu now opens with image category windows, using the same category photo priority and fallback atlas as the TAFRIVO website. Opening a window shows only that category. Search matches dish and category names in all three languages. The native UI uses the website’s cream, forest-green and gold palette, a compact hours disclosure and a persistent cart summary.
 
 `npm run preview:build` builds the same React Native screens for the existing `/TAFRIVO/las-vegas-preview/` browser preview. Web-only dependencies are development dependencies. Secure device storage remains a native feature. The preview does not replace signed iPhone/TestFlight testing.
+
+## Faster menu loading
+Public menu reads start concurrently with a verified restaurant identity. A public-only local snapshot (maximum age one hour) is shown on repeat visits while fresh data loads; refresh never replaces a visible menu with a full-screen spinner. Checkout still calls the live API and reconciles prices, availability and hours. Category fallbacks render only when needed; photo components are memoized; meal lists load 12 cards at a time via Show more. No customer order or tracking data is stored in the menu cache.

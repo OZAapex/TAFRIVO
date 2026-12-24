@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createMenuCache} from './menu-cache.mjs';
+let time=1000,value=null;
+const storage={getItem:async()=>value,setItem:async(k,v)=>{value=v},removeItem:async()=>{value=null}};
+const cache=createMenuCache(storage,()=>time),data={restaurant:{slug:'las-vegas'},categories:[],items:[],salads:[]};
+assert.equal(await cache.read(),null);await cache.write(data);assert.deepEqual(await cache.read(),data);
+assert.deepEqual(await createMenuCache(storage,()=>time).read(),data);
+time+=3600001;assert.equal(await cache.read(),null);
+value='{broken';assert.equal(await createMenuCache(storage,()=>time).read(),null);
+await cache.clear();assert.equal(value,null);assert.equal(await cache.read(),null);
+const broken=createMenuCache({getItem:async()=>{throw Error('unavailable')}},()=>time);assert.equal(await broken.read(),null);
+console.log('Public menu cache: reuse, restart, expiry, corruption and deletion passed');
